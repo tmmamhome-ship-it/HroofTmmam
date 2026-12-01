@@ -1,0 +1,3171 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>حروف تمّام — التحدي المباشر أونلاين</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'Tajawal', 'sans-serif'],
+            tajawal: ['Tajawal', 'Cairo', 'sans-serif'],
+          },
+          colors: {
+            stage: {
+              950: '#060913',
+              900: '#0c1322',
+              800: '#141f35',
+              700: '#1d2c4a',
+            },
+            gold: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            },
+            crimson: {
+              500: '#ef4444',
+              600: '#dc2626',
+              700: '#b91c1c',
+            },
+            royal: {
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+      background-color: #060913;
+      background-image:
+        radial-gradient(circle at 12% 12%, rgba(245, 158, 11, 0.11), transparent 40%),
+        radial-gradient(circle at 88% 18%, rgba(59, 130, 246, 0.11), transparent 42%),
+        radial-gradient(circle at 50% 92%, rgba(239, 68, 68, 0.09), transparent 45%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .honeycomb-board {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      user-select: none;
+      padding: 10px 4px;
+    }
+
+    .hex-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-top: var(--row-overlap, -19px);
+    }
+
+    .hex-row:first-child {
+      margin-top: 0;
+    }
+
+    .hex-row.staggered {
+      transform: translateX(var(--stagger-x, 38px));
+    }
+
+    .hex-wrap {
+      position: relative;
+      width: var(--hex-w, 76px);
+      height: var(--hex-h, 88px);
+      margin: 0 var(--hex-gap, 2.5px);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+    }
+
+    .hex-wrap:hover:not(.hex-disabled) {
+      transform: translateY(-4px) scale(1.06);
+      z-index: 15;
+    }
+
+    .hex-wrap:active:not(.hex-disabled) {
+      transform: scale(0.96);
+    }
+
+    .hex-border {
+      position: absolute;
+      inset: 0;
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      background: linear-gradient(145deg, rgba(251, 191, 36, 0.55), rgba(148, 163, 184, 0.25));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.5px;
+      box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.65);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .hex-inner {
+      width: 100%;
+      height: 100%;
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      background: linear-gradient(170deg, #1b2844 0%, #0f172a 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .hex-neutral .hex-inner {
+      background: linear-gradient(170deg, #1e2d4d 0%, #10192e 100%);
+      color: #f8fafc;
+    }
+
+    .hex-neutral:hover:not(.hex-disabled) .hex-border {
+      background: linear-gradient(145deg, #fbbf24, #f59e0b);
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.5);
+    }
+
+    .hex-active .hex-border {
+      background: linear-gradient(145deg, #fef08a, #f59e0b);
+      box-shadow: 0 0 26px rgba(251, 191, 36, 0.85);
+      animation: activeCellPulse 1s infinite alternate ease-in-out;
+    }
+
+    .hex-active .hex-inner {
+      background: linear-gradient(165deg, #b45309 0%, #78350f 100%);
+      color: #fef9c3;
+    }
+
+    .hex-red .hex-border {
+      background: linear-gradient(145deg, #fca5a5, #dc2626);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.45);
+    }
+
+    .hex-red .hex-inner {
+      background: linear-gradient(165deg, #ef4444 0%, #991b1b 100%);
+      color: #ffffff;
+    }
+
+    .hex-blue .hex-border {
+      background: linear-gradient(145deg, #93c5fd, #2563eb);
+      box-shadow: 0 0 18px rgba(59, 130, 246, 0.45);
+    }
+
+    .hex-blue .hex-inner {
+      background: linear-gradient(165deg, #3b82f6 0%, #1e40af 100%);
+      color: #ffffff;
+    }
+
+    .hex-winning .hex-border {
+      background: linear-gradient(145deg, #fef08a, #f59e0b, #ffffff);
+      box-shadow: 0 0 30px rgba(251, 191, 36, 0.95);
+      animation: winPulse 1s infinite alternate ease-in-out;
+    }
+
+    .hex-disabled {
+      cursor: not-allowed;
+      opacity: 0.92;
+    }
+
+    @keyframes activeCellPulse {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.06); }
+    }
+
+    @keyframes winPulse {
+      0% { transform: scale(1); filter: brightness(1); }
+      100% { transform: scale(1.07); filter: brightness(1.2); }
+    }
+
+    @keyframes buzzerPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.65); }
+      50% { transform: scale(1.02); box-shadow: 0 0 0 14px rgba(251, 191, 36, 0); }
+    }
+
+    .buzzer-ready-pulse {
+      animation: buzzerPulse 1.4s infinite;
+    }
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0c1322;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #253659;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col selection:bg-amber-400 selection:text-slate-950">
+
+  <!-- حاوية الإشعارات العائمة -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- الشريط العلوي -->
+  <header class="sticky top-0 z-30 backdrop-blur-xl bg-stage-950/90 border-b border-amber-400/20">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-amber-700 flex items-center justify-center shadow-lg shadow-amber-500/25 border border-amber-200/40">
+          <span class="font-black text-slate-950 text-xl leading-none">ح</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-black tracking-tight text-white">حروف تمّام</h1>
+            <span id="connectionModeBadge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">الردهة الرئيسية</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">تحدي 1 ضد 1 مباشر • جرس فوري • سحب السؤال (10ث) • متوافق مع مكالمات ديسكورد</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btnToggleQuestionVisibility" onclick="toggleQuestionVisibility()" class="hidden px-3 py-2 rounded-xl bg-stage-800 hover:bg-stage-700 text-amber-300 border border-amber-400/35 text-xs sm:text-sm font-extrabold items-center gap-1.5 transition cursor-pointer">
+          <span id="questionVisIcon">👁️</span>
+          <span id="questionVisLabel">إظهار السؤال</span>
+        </button>
+
+        <div id="headerRoomControls" class="hidden items-center gap-1.5 bg-stage-800 border border-amber-400/35 rounded-xl px-2.5 py-1.5">
+          <span class="text-[11px] text-slate-400">كود الغرفة:</span>
+          <span id="headerRoomCode" class="font-mono font-black text-sm text-amber-300 tracking-wider">-----</span>
+          <button type="button" onclick="copyInviteInfo()" class="mr-1 px-2 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] transition cursor-pointer">📋 نسخ الدعوة</button>
+        </div>
+
+        <button type="button" onclick="openBankModal()" class="px-3 py-2 rounded-xl bg-stage-800 hover:bg-stage-700 text-amber-300 border border-amber-400/30 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition cursor-pointer">
+          <span>📚 بنك الأسئلة</span>
+          <span id="bankCountBadge" class="px-1.5 py-0.5 rounded-md bg-amber-500/20 text-[11px] font-black">0</span>
+        </button>
+
+        <button type="button" onclick="toggleSound()" title="تشغيل أو كتم الصوت" class="p-2 rounded-xl bg-stage-800 hover:bg-stage-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+          <svg id="iconSoundOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+          <svg id="iconSoundOff" class="w-5 h-5 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+        </button>
+
+        <button type="button" id="btnLeaveRoom" onclick="leaveRoomToLobby()" class="hidden px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/35 text-rose-200 border border-rose-500/40 text-xs font-extrabold transition cursor-pointer">
+          خروج للردهة
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 1. شاشة الردهة (Lobby) -->
+  <section id="lobbyView" class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-8 flex flex-col justify-center">
+    <div class="text-center max-w-2xl mx-auto mb-8 space-y-2.5">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-extrabold">
+        <span>🎙️ مصمم خصيصًا للتحدي المباشر مع أصدقائك على ديسكورد</span>
+      </div>
+      <h2 class="text-2xl sm:text-4xl font-black text-white leading-tight">تحدَّ صاحبك في <span class="text-amber-400">حروف تمّام</span> أونلاين!</h2>
+      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+        أنشئ غرفة وأرسل الكود لصاحبك؛ تبدأ المسابقة بحرف من الوسط، والأسرع في ضغط الجرس يحصل على 5 ثوانٍ للإجابة، مع إمكانية <strong class="text-amber-300">سحب السؤال (10 ثوانٍ)</strong> أو <strong class="text-emerald-300">عرض الإجابة</strong>، والفائز بالحرف يختار الحرف التالي!
+      </p>
+    </div>
+
+    <div class="max-w-xl mx-auto w-full rounded-3xl bg-stage-900/95 border border-slate-800 p-5 mb-6 shadow-2xl">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">اسمك في المسابقة</label>
+          <input id="lobbyPlayerName" type="text" maxlength="18" placeholder="مثال: تمّام" class="w-full px-3.5 py-2.5 rounded-xl bg-stage-800 border border-slate-700 text-sm font-extrabold text-white focus:border-amber-400 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">لون فريقك المفضّل (عند الإنشاء)</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="pickColorRed" onclick="selectPreferredColor('red')" class="py-2.5 px-3 rounded-xl border-2 border-crimson-500 bg-crimson-600/25 text-white font-black text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+              <span class="w-3 h-3 rounded-full bg-crimson-500"></span>
+              <span>الأحمر</span>
+            </button>
+            <button type="button" id="pickColorBlue" onclick="selectPreferredColor('blue')" class="py-2.5 px-3 rounded-xl border border-slate-700 bg-stage-800 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+              <span class="w-3 h-3 rounded-full bg-royal-500"></span>
+              <span>الأزرق</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div class="rounded-3xl bg-gradient-to-b from-stage-900 to-stage-950 border border-amber-400/35 p-5 shadow-xl flex flex-col justify-between space-y-4">
+        <div class="space-y-2">
+          <div class="w-11 h-11 rounded-2xl bg-amber-400/15 text-amber-300 border border-amber-400/30 flex items-center justify-center text-xl">🚀</div>
+          <h3 class="text-lg font-black text-white">إنشاء غرفة تحدي</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">أنشئ غرفة خاصة واحصل على كود من 5 أحرف لمشاركته مع صاحبك والدخول فورًا.</p>
+        </div>
+        <button type="button" id="btnCreateOnlineRoom" onclick="createOnlineRoom()" class="w-full py-3 rounded-2xl bg-gradient-to-l from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-sm shadow-lg shadow-amber-500/20 transition cursor-pointer">
+          إنشاء غرفة أونلاين
+        </button>
+      </div>
+
+      <div class="rounded-3xl bg-gradient-to-b from-stage-900 to-stage-950 border border-royal-500/35 p-5 shadow-xl flex flex-col justify-between space-y-4">
+        <div class="space-y-2">
+          <div class="w-11 h-11 rounded-2xl bg-royal-500/15 text-royal-300 border border-royal-400/30 flex items-center justify-center text-xl">🔗</div>
+          <h3 class="text-lg font-black text-white">الانضمام لغرفة</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">أدخل كود الغرفة المكون من 5 رموز الذي أرسله لك صاحبك للانضمام للتحدي.</p>
+          <input id="joinRoomCodeInput" type="text" maxlength="6" placeholder="مثال: AZ92K" class="w-full px-3.5 py-2.5 rounded-xl bg-stage-800 border border-slate-700 font-mono text-center uppercase tracking-widest text-base font-black text-amber-300 focus:border-royal-400 focus:outline-none" />
+        </div>
+        <button type="button" id="btnJoinOnlineRoom" onclick="joinOnlineRoom()" class="w-full py-3 rounded-2xl bg-gradient-to-l from-royal-600 to-royal-500 hover:from-royal-500 hover:to-royal-400 text-white font-black text-sm shadow-lg shadow-royal-600/25 transition cursor-pointer">
+          دخول الغرفة الآن
+        </button>
+      </div>
+
+      <div class="rounded-3xl bg-gradient-to-b from-stage-900 to-stage-950 border border-emerald-500/30 p-5 shadow-xl flex flex-col justify-between space-y-4">
+        <div class="space-y-2">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 flex items-center justify-center text-xl">🎮</div>
+          <h3 class="text-lg font-black text-white">لعب تجريبي محلي</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">جرّب اللعبة فورًا على نفس الجهاز أو اختبر جميع القواعد والأزرار بضغطة واحدة.</p>
+        </div>
+        <button type="button" onclick="startLocalDemoMatch()" class="w-full py-3 rounded-2xl bg-stage-800 hover:bg-stage-700 text-emerald-300 border border-emerald-400/40 font-black text-sm transition cursor-pointer">
+          بدء اللعب التجريبي
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. شاشة المباراة الحية (Arena View - مقسّمة إلى مراحل) -->
+  <section id="arenaView" class="hidden flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
+
+    <div id="waitingOpponentBanner" class="hidden rounded-2xl bg-amber-500/10 border border-amber-400/35 p-3.5 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="w-3 h-3 rounded-full bg-amber-400 animate-ping"></span>
+        <div>
+          <div class="text-sm font-black text-amber-300">بانتظار دخول صاحبك إلى الغرفة...</div>
+          <p class="text-xs text-slate-300">انسخ كود الغرفة <strong id="bannerRoomCode" class="font-mono text-white">-----</strong> وأرسله له في ديسكورد.</p>
+        </div>
+      </div>
+      <button type="button" onclick="copyInviteInfo()" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow transition cursor-pointer">📋 نسخ كود ورابط الدعوة</button>
+    </div>
+
+    <div id="winnerBanner" class="hidden rounded-2xl p-4 sm:p-5 border-2 border-amber-400 bg-gradient-to-l from-amber-500/20 via-stage-900 to-stage-950 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-2xl">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center text-2xl font-black shadow-lg">🏆</div>
+        <div>
+          <div id="winnerTitle" class="text-xl sm:text-2xl font-black text-white">مبروك الفوز!</div>
+          <p id="winnerSubtitle" class="text-xs sm:text-sm text-slate-200 mt-0.5">تمكن من تكوين خط متصل من الخلايا وحسم التحدي.</p>
+        </div>
+      </div>
+      <button type="button" onclick="requestNewMatch()" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm shadow-lg transition cursor-pointer">🔄 جولة جديدة</button>
+    </div>
+
+    <div id="winnerModal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-black/80 backdrop-blur-md p-4">
+      <div class="w-full max-w-md rounded-3xl bg-gradient-to-b from-stage-800 to-stage-950 border-2 border-amber-400 p-6 sm:p-7 text-center shadow-2xl space-y-4">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center text-4xl font-black shadow-lg">🏆</div>
+        <h2 id="winnerModalTitle" class="text-2xl sm:text-3xl font-black text-white">مبروك الفوز!</h2>
+        <p id="winnerModalSubtitle" class="text-sm text-amber-200 leading-relaxed">تمكّنت من تكوين خط متصل من الخلايا وحسم التحدي!</p>
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+          <button type="button" onclick="closeWinnerModal()" class="flex-1 py-3 px-4 rounded-2xl bg-stage-700 hover:bg-stage-600 text-white font-extrabold text-sm transition cursor-pointer">👁️ معاينة اللوحة</button>
+          <button type="button" onclick="requestNewMatch()" class="flex-1 py-3 px-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm shadow-lg transition cursor-pointer">🔄 جولة جديدة</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- المرحلة 1: شاشة الخلية والمتنافسين فقط -->
+    <div id="boardStageView" class="max-w-3xl mx-auto space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div id="playerCardRed" class="rounded-2xl bg-stage-900/95 border border-crimson-500/40 p-4 shadow-xl transition">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded-full bg-crimson-500 shadow shadow-crimson-500/60"></span>
+              <span id="redPlayerDisplayName" class="font-black text-base text-white">اللاعب الأحمر</span>
+              <span id="redYouTag" class="hidden text-[10px] font-black px-2 py-0.5 rounded-full bg-crimson-500/25 text-crimson-200 border border-crimson-400/40">أنت</span>
+            </div>
+            <span id="redCellScore" class="px-2.5 py-1 rounded-xl bg-crimson-500/15 text-crimson-300 border border-crimson-500/30 font-black text-xs">0 خلية</span>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span>المحور: <strong class="text-crimson-300">أعلى ↕ أسفل</strong></span>
+            <span>إجابات صحيحة: <strong id="redCorrectCount" class="text-emerald-400">0</strong></span>
+          </div>
+        </div>
+
+        <div id="playerCardBlue" class="rounded-2xl bg-stage-900/95 border border-royal-500/40 p-4 shadow-xl transition">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded-full bg-royal-500 shadow shadow-royal-500/60"></span>
+              <span id="bluePlayerDisplayName" class="font-black text-base text-white">اللاعب الأزرق</span>
+              <span id="blueYouTag" class="hidden text-[10px] font-black px-2 py-0.5 rounded-full bg-royal-500/25 text-royal-200 border border-royal-400/40">أنت</span>
+            </div>
+            <span id="blueCellScore" class="px-2.5 py-1 rounded-xl bg-royal-500/15 text-royal-300 border border-royal-500/30 font-black text-xs">0 خلية</span>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span>المحور: <strong class="text-royal-300">يمين ↔ يسار</strong></span>
+            <span>إجابات صحيحة: <strong id="blueCorrectCount" class="text-emerald-400">0</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-3xl bg-gradient-to-b from-stage-900/95 to-stage-950/95 border border-amber-400/25 p-3 sm:p-6 shadow-2xl overflow-x-auto">
+        <div class="text-center text-[11px] font-extrabold text-crimson-300/90 mb-1">▲ حافة الفريق الأحمر (أعلى) ▲</div>
+
+        <div class="flex items-center justify-center gap-2">
+          <div class="hidden sm:flex flex-col items-center text-[11px] font-extrabold text-royal-300/90">
+            <span>يمين</span>
+          </div>
+          <div id="honeycombBoard" class="honeycomb-board" role="grid" aria-label="لوحة حروف تمّام 5 في 5"></div>
+          <div class="hidden sm:flex flex-col items-center text-[11px] font-extrabold text-royal-300/90">
+            <span>يسار</span>
+          </div>
+        </div>
+
+        <div class="text-center text-[11px] font-extrabold text-crimson-300/90 mt-1">▼ حافة الفريق الأحمر (أسفل) ▼</div>
+      </div>
+
+      <div class="rounded-2xl bg-stage-900/95 border border-amber-400/30 p-4 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="space-y-1 text-center sm:text-right">
+          <div class="flex items-center justify-center sm:justify-start gap-2">
+            <span class="text-xs font-extrabold text-amber-300">📢 حالة اللوحة</span>
+            <button type="button" onclick="requestNewMatch()" class="text-[11px] font-bold text-slate-400 hover:text-amber-300 transition cursor-pointer">🔄 إعادة المباراة</button>
+          </div>
+          <p id="turnStatusBanner" class="text-sm font-extrabold text-white leading-relaxed">
+            استعدوا! اضغط على «ابدأ التحدي» للبدء بحرف الوسط.
+          </p>
+        </div>
+
+        <button type="button" id="btnStartRound" onclick="handleStartRoundClick()" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-l from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-base shadow-xl shadow-emerald-500/25 flex items-center justify-center gap-2 transition cursor-pointer shrink-0">
+          <span>🚀</span>
+          <span id="btnStartRoundLabel">ابدأ التحدي</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- المرحلة 2: شاشة العد التنازلي للاستعداد (3 ثوانٍ) -->
+    <div id="countdownStageView" class="hidden max-w-xl mx-auto py-8">
+      <div class="rounded-3xl bg-gradient-to-b from-stage-800/95 to-stage-950/95 border-2 border-amber-400/50 p-8 sm:p-10 text-center shadow-2xl space-y-6">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-xs sm:text-sm font-black">
+          <span>⚡ استعدوا للجرس! سيظهر السؤال خلال لحظات</span>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-slate-400">الحرف المختار لهذه الجولة</div>
+          <div id="countdownLetterBox" class="w-24 h-24 mx-auto rounded-3xl bg-gradient-to-br from-amber-300 via-amber-400 to-amber-600 text-slate-950 font-black text-5xl flex items-center justify-center shadow-2xl shadow-amber-500/30 border-2 border-amber-100">
+            ؟
+          </div>
+          <div id="countdownLetterName" class="text-base font-black text-amber-300">حرف</div>
+        </div>
+
+        <div class="space-y-2">
+          <div id="countdownBigNumber" class="font-mono text-7xl sm:text-8xl font-black text-white tracking-tight drop-shadow-[0_0_25px_rgba(251,191,36,0.65)]">
+            3
+          </div>
+          <p class="text-xs sm:text-sm text-slate-300 font-bold">ضع يدك على زر الجرس أو مفتاح المسافة (Space)...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- المرحلة 3: شاشة السؤال والجرس فقط -->
+    <div id="questionStageView" class="hidden max-w-2xl mx-auto">
+      <div id="liveQuestionCard" class="rounded-3xl bg-stage-900/95 border-2 border-amber-400/40 p-5 sm:p-7 shadow-2xl space-y-5">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-800 text-xs font-extrabold">
+          <div class="flex items-center gap-2 text-crimson-300">
+            <span class="w-2.5 h-2.5 rounded-full bg-crimson-500"></span>
+            <span id="qStageRedName">الأحمر</span>
+            <span id="qStageRedScore" class="px-2 py-0.5 rounded-lg bg-crimson-500/15 border border-crimson-500/30">0</span>
+          </div>
+          <button type="button" onclick="returnToBoardWithoutScoring()" class="px-3 py-1 rounded-xl bg-stage-800 hover:bg-stage-700 text-slate-300 border border-slate-700 text-[11px] font-bold transition cursor-pointer">
+            🔙 العودة للخلية
+          </button>
+          <div class="flex items-center gap-2 text-royal-300">
+            <span id="qStageBlueScore" class="px-2 py-0.5 rounded-lg bg-royal-500/15 border border-royal-500/30">0</span>
+            <span id="qStageBlueName">الأزرق</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-royal-500"></span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <div id="activeLetterBox" class="w-14 h-14 rounded-2xl bg-amber-400 text-slate-950 font-black text-3xl flex items-center justify-center shadow-lg">؟</div>
+            <div>
+              <div class="text-xs font-bold text-slate-400">حرف السؤال</div>
+              <div id="activeLetterName" class="text-base font-black text-amber-300">بانتظار الاختيار</div>
+            </div>
+          </div>
+          <div class="flex flex-col items-end gap-1.5">
+            <span id="activeCategoryBadge" class="block text-xs font-bold px-3 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">عام</span>
+            <span id="activeDifficultyBadge" class="block text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">متوسط</span>
+          </div>
+        </div>
+
+        <div id="questionTextBox" class="rounded-2xl bg-stage-950/90 border border-slate-800 p-5 sm:p-6 min-h-[125px] flex flex-col items-center justify-center text-center gap-2">
+          <p id="liveQuestionText" class="text-lg sm:text-2xl font-extrabold text-white leading-relaxed">
+            سيظهر السؤال هنا فور تفعيل الحرف...
+          </p>
+          <button type="button" id="btnShowQuestionInline" onclick="toggleQuestionVisibility()" class="hidden px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow transition cursor-pointer">
+            👁️ إظهار نص السؤال الآن
+          </button>
+        </div>
+
+        <div class="rounded-2xl bg-stage-800/90 border border-slate-700/80 p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span id="timerPhaseLabel" class="text-xs sm:text-sm font-extrabold text-slate-300">⏱️ جاهز للجرس</span>
+            <span id="timerDigits" class="font-mono text-2xl sm:text-3xl font-black text-amber-400">5.0s</span>
+          </div>
+          <div class="w-full h-3 rounded-full bg-stage-950 overflow-hidden">
+            <div id="timerBarFill" class="h-full w-full bg-gradient-to-l from-amber-400 to-emerald-400 transition-all duration-75 rounded-full"></div>
+          </div>
+        </div>
+
+        <div id="buzzerControlsArea" class="space-y-2.5">
+          <button type="button" id="myBigBuzzerBtn" onclick="handlePressMyBuzzer()" class="w-full py-5 px-4 rounded-2xl bg-gradient-to-l from-amber-500 via-amber-400 to-yellow-300 hover:brightness-105 text-slate-950 font-black text-lg sm:text-xl shadow-xl shadow-amber-500/25 flex items-center justify-center gap-2.5 transition cursor-pointer buzzer-ready-pulse">
+            <span>🔔</span>
+            <span>اضغط الجرس للإجابة!</span>
+            <kbd class="text-xs px-2 py-0.5 rounded bg-black/20 font-mono">Space</kbd>
+          </button>
+
+          <div id="localDualBuzzers" class="hidden grid-cols-2 gap-3">
+            <button type="button" onclick="triggerBuzzerForTeam('red')" class="py-4 px-3 rounded-2xl bg-crimson-600 hover:bg-crimson-500 text-white font-black text-sm shadow-lg transition cursor-pointer">🔔 جرس الأحمر</button>
+            <button type="button" onclick="triggerBuzzerForTeam('blue')" class="py-4 px-3 rounded-2xl bg-royal-600 hover:bg-royal-500 text-white font-black text-sm shadow-lg transition cursor-pointer">🔔 جرس الأزرق</button>
+          </div>
+        </div>
+
+        <div id="judgingButtonsArea" class="hidden grid-cols-2 gap-3">
+          <button type="button" onclick="markAnswerCorrect()" class="py-4 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm sm:text-base shadow-lg transition cursor-pointer">
+            ✓ إجابة صحيحة
+          </button>
+          <button type="button" onclick="markAnswerWrong()" class="py-4 px-4 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-black text-sm sm:text-base shadow-lg transition cursor-pointer">
+            ✗ إجابة خاطئة
+          </button>
+        </div>
+
+        <div id="stealButtonArea" class="hidden">
+          <button type="button" id="btnStealQuestion" onclick="triggerStealQuestion()" class="w-full py-4 px-4 rounded-2xl bg-gradient-to-l from-purple-600 to-indigo-500 hover:from-purple-500 hover:to-indigo-400 text-white font-black text-base shadow-xl shadow-purple-600/30 flex items-center justify-center gap-2 transition cursor-pointer">
+            <span>⚡</span>
+            <span>سحب السؤال (10 ثوانٍ)</span>
+          </button>
+        </div>
+
+        <div class="rounded-2xl bg-amber-500/10 border border-amber-400/25 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-amber-300">الإجابة الصحيحة:</span>
+            <button type="button" id="btnRevealAnswer" onclick="revealAnswerForBoth()" class="px-3.5 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-400/40 text-xs font-black transition cursor-pointer">
+              👁️ عرض الإجابة
+            </button>
+          </div>
+          <div id="revealedAnswerBox" class="hidden text-center py-2.5 px-3 rounded-xl bg-stage-950/90 border border-emerald-500/40 text-emerald-300 font-black text-lg">
+            ---
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button type="button" onclick="changeQuestionSameLetter()" class="py-2.5 px-3 rounded-xl bg-stage-800 hover:bg-stage-700 text-amber-300 border border-amber-400/30 text-xs font-extrabold transition cursor-pointer">
+              🔄 تغيير السؤال
+            </button>
+            <button type="button" onclick="skipCurrentLetter()" class="py-2.5 px-3 rounded-xl bg-stage-800 hover:bg-stage-700 text-slate-200 border border-slate-600 text-xs font-extrabold transition cursor-pointer">
+              ⏭️ العودة واختيار حرف آخر
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- 3. نافذة بنك الأسئلة (Modal) -->
+  <div id="bankModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-5">
+    <div class="w-full max-w-4xl max-h-[88vh] rounded-3xl bg-stage-900 border border-amber-400/35 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-stage-800 border-b border-slate-700 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-black text-white">📚 بنك أسئلة حروف تمّام</h2>
+          <p class="text-xs text-slate-400">جميع الحروف من الألف إلى الياء • الإجابات متحقق من بدايتها بالحرف حرفيًا</p>
+        </div>
+        <button type="button" onclick="closeBankModal()" class="p-2 rounded-xl bg-stage-700 hover:bg-stage-600 text-slate-200 transition cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+        <form onsubmit="handleAddCustomQuestion(event)" class="rounded-2xl bg-stage-950/85 border border-amber-400/25 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-amber-300">➕ إضافة سؤال جديد للبنك</span>
+            <span id="customValidationBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">أدخل الإجابة للتحقق</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <select id="newQLetter" onchange="validateCustomQuestionInput()" class="px-3 py-2 rounded-xl bg-stage-800 border border-slate-700 text-sm font-bold text-white"></select>
+            <select id="newQCategory" class="px-3 py-2 rounded-xl bg-stage-800 border border-slate-700 text-sm font-bold text-white">
+              <option value="ثقافة عامة">ثقافة عامة</option>
+              <option value="جغرافيا">جغرافيا</option>
+              <option value="تاريخ">تاريخ</option>
+              <option value="علوم">علوم</option>
+              <option value="إسلاميات">إسلاميات</option>
+              <option value="لغة وأدب">لغة وأدب</option>
+              <option value="رياضة">رياضة</option>
+            </select>
+            <select id="newQDifficulty" class="px-3 py-2 rounded-xl bg-stage-800 border border-slate-700 text-sm font-bold text-white">
+              <option value="متوسط">متوسط (50%)</option>
+              <option value="سهل">سهل (35%)</option>
+              <option value="صعب">صعب (15%)</option>
+            </select>
+            <input id="newQAnswer" type="text" required oninput="validateCustomQuestionInput()" placeholder="الإجابة (تبدأ بالحرف)" class="px-3.5 py-2 rounded-xl bg-stage-800 border border-slate-700 text-sm font-bold text-white" />
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input id="newQText" type="text" required placeholder="اكتب نص السؤال هنا..." class="flex-1 px-3.5 py-2 rounded-xl bg-stage-800 border border-slate-700 text-sm text-white" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm transition cursor-pointer">حفظ السؤال</button>
+          </div>
+        </form>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+          <input id="bankSearchInput" type="text" oninput="resetBankPageAndRender()" placeholder="ابحث في الأسئلة أو الإجابات..." class="px-3.5 py-2 rounded-xl bg-stage-800 border border-slate-700 text-sm text-white" />
+          <select id="bankFilterLetter" onchange="resetBankPageAndRender()" class="px-3 py-2 rounded-xl bg-stage-800 border border-slate-700 text-sm font-bold text-white">
+            <option value="ALL">جميع الحروف (28 حرفًا)</option>
+          </select>
+          <select id="bankFilterCategory" onchange="resetBankPageAndRender()" class="px-3 py-2 rounded-xl bg-stage-800 border border-slate-700 text-sm font-bold text-white">
+            <option value="ALL">جميع التصنيفات</option>
+            <option value="جغرافيا">جغرافيا</option>
+            <option value="تاريخ">تاريخ</option>
+            <option value="علوم">علوم</option>
+            <option value="إسلاميات">إسلاميات</option>
+            <option value="لغة وأدب">لغة وأدب</option>
+            <option value="رياضة">رياضة</option>
+            <option value="ثقافة عامة">ثقافة عامة</option>
+          </select>
+          <select id="bankFilterDifficulty" onchange="resetBankPageAndRender()" class="px-3 py-2 rounded-xl bg-stage-800 border border-slate-700 text-sm font-bold text-white">
+            <option value="ALL">جميع المستويات</option>
+            <option value="سهل">سهل (35%)</option>
+            <option value="متوسط">متوسط (50%)</option>
+            <option value="صعب">صعب (15%)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 bg-stage-950/70 px-3.5 py-2 rounded-xl border border-slate-800">
+          <span id="bankFilteredStats" class="font-bold text-amber-300">إجمالي الأسئلة: 0</span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="exportQuestionsJSON()" class="px-2.5 py-1 rounded-lg bg-stage-800 hover:bg-stage-700 text-emerald-300 border border-emerald-500/30 font-bold cursor-pointer">⬇️ تصدير JSON</button>
+            <label class="px-2.5 py-1 rounded-lg bg-stage-800 hover:bg-stage-700 text-sky-300 border border-sky-500/30 font-bold cursor-pointer">
+              ⬆️ استيراد JSON
+              <input type="file" accept=".json" onchange="importQuestionsJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <div id="bankQuestionsList" class="space-y-2"></div>
+
+        <div id="bankPaginationBar" class="flex items-center justify-between pt-2 border-t border-slate-800 text-xs">
+          <button type="button" id="btnPrevBankPage" onclick="changeBankPage(-1)" class="px-3.5 py-2 rounded-xl bg-stage-800 hover:bg-stage-700 disabled:opacity-40 text-white font-bold cursor-pointer">السابق</button>
+          <span id="bankPageIndicator" class="font-extrabold text-amber-300">صفحة 1 من 1</span>
+          <button type="button" id="btnNextBankPage" onclick="changeBankPage(1)" class="px-3.5 py-2 rounded-xl bg-stage-800 hover:bg-stage-700 disabled:opacity-40 text-white font-bold cursor-pointer">التالي</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. السكربت الرئيسي النظيف والمتكامل -->
+  <script>
+    /**
+     * =========================================================================
+     * 1. الحروف والأسماء وتطبيع اللغة العربية (من الألف إلى الياء)
+     * =========================================================================
+     */
+    const ALL_28_LETTERS = [
+      'ا', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر', 'ز',
+      'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق',
+      'ك', 'ل', 'م', 'ن', 'هـ', 'و', 'ي'
+    ];
+
+    const LETTER_NAMES = {
+      'ا': 'ألف', 'ب': 'باء', 'ت': 'تاء', 'ث': 'ثاء', 'ج': 'جيم', 'ح': 'حاء', 'خ': 'خاء',
+      'د': 'دال', 'ذ': 'ذال', 'ر': 'راء', 'ز': 'زاي', 'س': 'سين', 'ش': 'شين',
+      'ص': 'صاد', 'ض': 'ضاد', 'ط': 'طاء', 'ظ': 'ظاء', 'ع': 'عين', 'غ': 'غين',
+      'ف': 'فاء', 'ق': 'قاف', 'ك': 'كاف', 'ل': 'لام', 'م': 'ميم', 'ن': 'نون',
+      'هـ': 'هاء', 'و': 'واو', 'ي': 'ياء'
+    };
+
+    function normalizeArabicChar(ch) {
+      if (!ch) return '';
+      if (['أ', 'إ', 'آ', 'ا', 'ٱ'].includes(ch)) return 'ا';
+      if (ch === 'ة' || ch === 'ه') return 'هـ';
+      if (ch === 'ى' || ch === 'ي') return 'ي';
+      return ch;
+    }
+
+    function doesAnswerMatchLetter(answer, targetLetter) {
+      if (!answer || !targetLetter) return false;
+      const cleaned = String(answer).trim().replace(/[\u064B-\u065F\u0670]/g, '');
+      if (!cleaned) return false;
+      const firstChar = cleaned.charAt(0);
+      const normTarget = normalizeArabicChar(targetLetter);
+      if (normalizeArabicChar(firstChar) === normTarget) return true;
+      const withoutAl = cleaned.replace(/^ال/, '');
+      if (!withoutAl) return false;
+      return normalizeArabicChar(withoutAl.charAt(0)) === normTarget;
+    }
+
+    /**
+     * =========================================================================
+     * 2. الموسوعة المعرفية المتكاملة من الألف (ا) إلى الياء (ي) (2500+ سؤال)
+     * الصيغة: [التصنيف، نص السؤال، الإجابة، مستوى الصعوبة (سهل 35% • متوسط 50% • صعب 15%)]
+     * =========================================================================
+     */
+    const ENCYCLOPEDIA_DATA = {
+      'ا': [
+        ['تاريخ', 'ما اسم الحضارة الإسلامية العريقة التي قامت في شبه الجزيرة الأيبيرية؟', 'الأندلس', 'سهل'],
+        ['علوم', 'ما وحدة قياس شدة التيار الكهربائي في النظام الدولي؟', 'أمبير', 'سهل'],
+        ['إسلاميات', 'من هي زوجة فرعون الصالحة المذكورة في القرآن الكريم؟', 'آسيا', 'سهل'],
+        ['جغرافيا', 'ما القارة التي تقع فيها مصر والسودان والمغرب والجزائر؟', 'أفريقيا', 'سهل'],
+        ['جغرافيا', 'ما عاصمة دولة إثيوبيا ومقر الاتحاد الأفريقي؟', 'أديس أبابا', 'متوسط'],
+        ['جغرافيا', 'ما عاصمة دولة كازاخستان؟', 'أستانا', 'متوسط'],
+        ['جغرافيا', 'ما عاصمة دولة اليونان ومهد الفلسفة القديمة؟', 'أثينا', 'سهل'],
+        ['جغرافيا', 'ما عاصمة دولة تركيا وتقع في هضبة الأناضول؟', 'أنقرة', 'سهل'],
+        ['جغرافيا', 'ما عاصمة دولة النرويج الاسكندنافية؟', 'أوسلو', 'سهل'],
+        ['جغرافيا', 'ما عاصمة دولة الإمارات العربية المتحدة؟', 'أبوظبي', 'سهل'],
+        ['جغرافيا', 'ما أكبر قارات العالم مساحةً وسكانًا؟', 'آسيا', 'سهل'],
+        ['جغرافيا', 'ما أصغر قارة في العالم وتُعرف بالقارة الأوقيانوسية؟', 'أستراليا', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة الأوروبية التي تقع في شبه الجزيرة الأيبيرية وعاصمتها مدريد؟', 'إسبانيا', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة الأوروبية التي شكلها يشبه الحذاء وعاصمتها روما؟', 'إيطاليا', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة الواقعة في أمريكا الجنوبية وعاصمتها بوينس آيرس؟', 'الأرجنتين', 'متوسط'],
+        ['جغرافيا', 'ما اسم سلسلة الجبال الشاهقة الممتدة في المغرب والجزائر وتونس؟', 'الأطلس', 'متوسط'],
+        ['جغرافيا', 'ما اسم أكبر نهر في العالم من حيث التدفق المائي ويقع في أمريكا الجنوبية؟', 'الأمازون', 'سهل'],
+        ['جغرافيا', 'ما اسم المحيط الذي يفصل بين أوروبا وأفريقيا والأمريكتين؟', 'الأطلسي', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة دولة مدغشقر الواقعة في المحيط الهندي؟', 'أنتاناناريفو', 'صعب'],
+        ['علوم', 'ما اسم أكبر شريان في جسم الإنسان ويخرج من البطين الأيسر للقلب؟', 'الأبهر', 'متوسط'],
+        ['علوم', 'ما اسم الهرمون الذي يفرزه البنكرياس لتنظيم مستوى السكر في الدم؟', 'أنسولين', 'سهل'],
+        ['علوم', 'ما اسم الكوكب السابع بعدًا عن الشمس ويتميز بدورانه المائل؟', 'أورانوس', 'متوسط'],
+        ['علوم', 'ما اسم العنصر الكيميائي الغازي الضروري لتنفس الكائنات الحية؟', 'أكسجين', 'سهل'],
+        ['علوم', 'ما اسم المعدن الخفيف الفضي الذي يُستخدم بكثرة في صناعة الطائرات؟', 'ألومنيوم', 'سهل'],
+        ['علوم', 'ما اسم الكوكب الثالث بعدًا عن الشمس والذي نعيش عليه؟', 'الأرض', 'سهل'],
+        ['علوم', 'ما اسم العنصر الكيميائي الذي رمزه (Sb) ويُعرف بالكحل قديمًا؟', 'أنتيمون', 'صعب'],
+        ['تاريخ', 'من هو العالم المسلم رائد علم البصريات وصاحب كتاب «المناظر»؟', 'ابن الهيثم', 'متوسط'],
+        ['تاريخ', 'من هو مؤسس علم الاجتماع وصاحب «المقدمة» التاريخية الشهيرة؟', 'ابن خلدون', 'متوسط'],
+        ['تاريخ', 'من هو الرحالة الطنجي الذي جاب العالم الإسلامي في القرن الثامن الهجري؟', 'ابن بطوطة', 'سهل'],
+        ['تاريخ', 'من هو الطبيب والفيلسوف المسلم مؤلف كتاب «القانون في الطب»؟', 'ابن سينا', 'متوسط'],
+        ['إسلاميات', 'من هو الخليفة الأول لرسول الله ﷺ وصاحبه في الغار؟', 'أبو بكر الصديق', 'سهل'],
+        ['إسلاميات', 'من هو النبي الذي أُمر بذبح ابنه إسماعيل ثم فُدي بذبح عظيم؟', 'إبراهيم', 'سهل'],
+        ['إسلاميات', 'ما اسم الكتاب السماوي المنزل على نبي الله عيسى عليه السلام؟', 'الإنجيل', 'سهل'],
+        ['لغة وأدب', 'من هو الأديب الأندلسي صاحب كتاب «طوق الحمامة»؟', 'ابن حزم', 'صعب'],
+        ['ثقافة عامة', 'ما اسم الحيوان البحري الرخوي الذي يمتلك ثمانية أذرع؟', 'أخطبوط', 'سهل'],
+        ['ثقافة عامة', 'ما اسم أصلب وأغلى حجر كريم شفاف في الطبيعة؟', 'الألماس', 'سهل'],
+        ['رياضة', 'ما اسم الحدث الرياضي العالمي الأكبر الذي يقام كل أربع سنوات؟', 'الأولمبياد', 'سهل']
+      ],
+      'ب': [
+        ['جغرافيا', 'ما عاصمة جمهورية العراق وتقع على ضفاف نهر دجلة؟', 'بغداد', 'سهل'],
+        ['جغرافيا', 'ما عاصمة جمهورية أذربيجان المطلة على بحر قزوين؟', 'باكو', 'متوسط'],
+        ['جغرافيا', 'ما عاصمة الجمهورية اللبنانية الملقبة بست الدنيا؟', 'بيروت', 'سهل'],
+        ['جغرافيا', 'ما عاصمة دولة ألمانيا الاتحادية؟', 'برلين', 'سهل'],
+        ['جغرافيا', 'ما عاصمة دولة فرنسا وتُلقب بمدينة النور؟', 'باريس', 'سهل'],
+        ['جغرافيا', 'ما عاصمة دولة بلجيكا ومقر الاتحاد الأوروبي؟', 'بروكسل', 'متوسط'],
+        ['جغرافيا', 'ما عاصمة دولة المجر ويقسمها نهر الدانوب إلى شطرين؟', 'بودابست', 'متوسط'],
+        ['جغرافيا', 'ما عاصمة دولة البرازيل الحديثة التي صممها أوسكار نيماير؟', 'برازيليا', 'متوسط'],
+        ['جغرافيا', 'ما عاصمة دولة الأرجنتين؟', 'بوينس آيرس', 'متوسط'],
+        ['جغرافيا', 'ما عاصمة دولة صربيا؟', 'بلغراد', 'متوسط'],
+        ['جغرافيا', 'ما اسم المضيق الاستراتيجي الذي يربط البحر الأحمر بخليج عدن؟', 'باب المندب', 'متوسط'],
+        ['جغرافيا', 'ما اسم الدولة الأوروبية التي عاصمتها لشبونة؟', 'البرتغال', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة الأوروبية التي عاصمتها وارسو؟', 'بولندا', 'متوسط'],
+        ['جغرافيا', 'ما اسم الدولة العربية الخليجية التي تتكون من أرخبيل جزر وعاصمتها المنامة؟', 'البحرين', 'سهل'],
+        ['جغرافيا', 'ما اسم المسطح المائي الذي يفصل بين أفريقيا وآسيا وتطل عليه جدة؟', 'البحر الأحمر', 'سهل'],
+        ['جغرافيا', 'ما اسم المسطح المائي الذي يقع بين أوروبا وأفريقيا وبلاد الشام؟', 'البحر المتوسط', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة السعودية الكبرى التي تقع في قلب منطقة القصيم؟', 'بريدة', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة دولة سلوفاكيا وتقع على نهر الدانوب؟', 'براتيسلافا', 'صعب'],
+        ['إسلاميات', 'ما اسم أول غزوة كبرى في الإسلام وانتصر فيها المسلمون في رمضان؟', 'بدر', 'سهل'],
+        ['إسلاميات', 'ما اسم أطول سورة في القرآن الكريم؟', 'البقرة', 'سهل'],
+        ['إسلاميات', 'من هو الصحابي الجليل مؤذن الرسول ﷺ؟', 'بلال بن رباح', 'سهل'],
+        ['إسلاميات', 'ما اسم المقبرة التاريخية الشهيرة لأهل المدينة المنورة؟', 'البقيع', 'متوسط'],
+        ['علوم', 'ما اسم اللافلز السائل الوحيد في درجة حرارة الغرفة ورمزه (Br)؟', 'بروم', 'متوسط'],
+        ['علوم', 'ما اسم الجسيم الموجب الشحنة داخل نواة الذرة؟', 'بروتون', 'سهل'],
+        ['علوم', 'ما اسم الغدة التي تفرز الأنسولين والجلوكاجون في جسم الإنسان؟', 'بنكرياس', 'متوسط'],
+        ['علوم', 'ما اسم الفتحة في القشرة الأرضية التي تندفع منها الحمم والرماد؟', 'بركان', 'سهل'],
+        ['علوم', 'ما اسم الوميض الكهربائي الساطع في السماء أثناء العواصف الرعدية؟', 'برق', 'سهل'],
+        ['تاريخ', 'ما اسم الحضارة القديمة في بلاد الرافدين التي اشتهرت بحدائقها المعلقة؟', 'بابل', 'سهل'],
+        ['لغة وأدب', 'من هو مؤلف «مقامات» شهيرة في الأدب العربي ولقبه بديع الزمان؟', 'بديع الزمان الهمذاني', 'صعب'],
+        ['ثقافة عامة', 'ما اسم الطائر الليلي الجارح الذي يستطيع تدوير رأسه بزاوية كبيرة؟', 'بومة', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الطائر البحري الذي لا يطير ويعيش في المناطق القطبية المتجمدة؟', 'بطريق', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الحيوان المائي القارض الذي يبني السدود في الأنهار؟', 'بيفر', 'متوسط'],
+        ['رياضة', 'ما اسم نادي كرة القدم الإسباني الشهير الذي يقع ملعبه في كتالونيا؟', 'برشلونة', 'سهل']
+      ],
+      'ت': [
+        ['جغرافيا', 'ما اسم الدولة العربية في شمال أفريقيا وعاصمتها تحمل نفس اسمها؟', 'تونس', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة التي تقع بين آسيا وأوروبا وعاصمتها أنقرة؟', 'تركيا', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة الآسيوية التي عاصمتها بانكوك؟', 'تايلاند', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة الواقعة في شرق أفريقيا وتضم قمة كليمنجارو؟', 'تنزانيا', 'متوسط'],
+        ['جغرافيا', 'ما اسم المدينة الأثرية السورية التي تُلقب بعروس الصحراء؟', 'تدمر', 'متوسط'],
+        ['جغرافيا', 'ما اسم المدينة السعودية الواقعة في شمال غرب المملكة وتشتهر بالزراعة؟', 'تبوك', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة دولة جورجيا في منطقة القوقاز؟', 'تبليسي', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة دولة ألبانيا؟', 'تيرانا', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة دولة إستونيا المطلة على بحر البلطيق؟', 'تالين', 'صعب'],
+        ['جغرافيا', 'ما اسم أعلى بحيرة صالحة للملاحة في العالم وتقع بين بيرو وبوليفيا؟', 'تيتيكاكا', 'صعب'],
+        ['علوم', 'ما اسم الظاهرة البحرية الناتجة عن زلازل قاع المحيطات؟', 'تسونامي', 'سهل'],
+        ['علوم', 'ما اسم العنصر الفلزي الخفيف القوي الذي رمزه (Ti) ويستخدم في الطيران؟', 'تيتانيوم', 'متوسط'],
+        ['علوم', 'ما اسم العملية الفيزيائية التي يتحول فيها السائل إلى غاز بالحرارة؟', 'تبخر', 'سهل'],
+        ['علوم', 'ما اسم العملية الفيزيائية التي يتحول فيها بخار الماء إلى سائل بالتبريد؟', 'تكثف', 'متوسط'],
+        ['علوم', 'ما اسم الأداة البصرية المستخدمة لرصد النجوم والكواكب البعيدة؟', 'تلسكوب', 'سهل'],
+        ['علوم', 'ما اسم العنصر الكيميائي الذي رمزه (Te) ويُستخدم في الألواح الشمسية؟', 'تيلوريوم', 'صعب'],
+        ['إسلاميات', 'ما اسم السورة المدنية التي تخلو من البسملة في بدايتها؟', 'التوبة', 'سهل'],
+        ['إسلاميات', 'ما اسم الكتاب السماوي المنزل على نبي الله موسى عليه السلام؟', 'التوراة', 'سهل'],
+        ['تاريخ', 'ما اسم القائد المغولي الأعرج الذي أسس الدولة التيمورية في سمرقند؟', 'تيمورلنك', 'متوسط'],
+        ['ثقافة عامة', 'ما اسم الزاحف البرمائي الضخم الذي يعيش في الأنهار الاستوائية؟', 'تمساح', 'سهل'],
+        ['ثقافة عامة', 'ما اسم ثمرة النخيل المباركة التي يشتهر بها الوطن العربي؟', 'تمر', 'سهل'],
+        ['رياضة', 'ما اسم الفن القتالي الكوري الأولمبي الذي يعتمد على الركلات العالية؟', 'تايكوندو', 'متوسط'],
+        ['رياضة', 'ما اسم رياضة المضرب الفردية أو الزوجية التي تُلعب فوق شبكة؟', 'تنس', 'سهل']
+      ],
+      'ث': [
+        ['علوم', 'ما اسم الغاز الذي تطلقه الكائنات الحية في الزفير وتمتصه النباتات؟', 'ثاني أكسيد الكربون', 'سهل'],
+        ['علوم', 'ما اسم المنطقة الفضائية ذات الجاذبية الهائلة التي لا يفلت منها الضوء؟', 'ثقب أسود', 'سهل'],
+        ['علوم', 'ما اسم العنصر الكيميائي المشع الذي رمزه (Th) وعدده الذري 90؟', 'ثوريوم', 'صعب'],
+        ['علوم', 'ما اسم الوحدة الأساسية لقياس الزمن في النظام الدولي للوحدات؟', 'ثانية', 'سهل'],
+        ['علوم', 'ما اسم الحالة الصلبة المتجمدة للماء تحت درجة الصفر المئوي؟', 'ثلج', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الحيوان الماكر الذي يُكنى بأبي الحصين ويُضرب به المثل في الدهاء؟', 'ثعلب', 'سهل'],
+        ['ثقافة عامة', 'ما اسم مجموعة النجوم القريبة الشهيرة في برج الثور التي استدلت بها العرب؟', 'ثريا', 'متوسط'],
+        ['ثقافة عامة', 'ما اسم الزاحف السام أو غير السام الذي يغير جلده دوريًا؟', 'ثعبان', 'سهل'],
+        ['ثقافة عامة', 'ما اسم ذكر البقر الضخم ذي القرون القوية؟', 'ثور', 'سهل'],
+        ['ثقافة عامة', 'ما اسم النبات العطري أبيض الفصوص المعروف بفوائده الصحية؟', 'ثوم', 'سهل'],
+        ['ثقافة عامة', 'ما اسم اللباس العربي التقليدي الطويل للرجال في الخليج؟', 'ثوب', 'سهل'],
+        ['إسلاميات', 'ما اسم الغار الذي اختبأ فيه النبي ﷺ وأبو بكر الصديق أثناء الهجرة؟', 'ثور', 'سهل'],
+        ['إسلاميات', 'ما اسم الأجر والجزاء الحسن الذي يمنحه الله لعباده الصالحين؟', 'ثواب', 'سهل'],
+        ['إسلاميات', 'من هو الصحابي الجليل خطيب رسول الله ﷺ الذي استُشهد يوم اليمامة؟', 'ثابت بن قيس', 'صعب'],
+        ['تاريخ', 'من هو الفيلسوف والطبيب والرياضي الصابئي الحراني الذي برع في بغداد؟', 'ثابت بن قرة', 'صعب'],
+        ['لغة وأدب', 'ما اسم مضاد كلمة فقر في اللغة العربية؟', 'ثراء', 'متوسط']
+      ],
+      'ج': [
+        ['جغرافيا', 'ما اسم الدولة العربية التي تُلقب ببلد المليون شهيد؟', 'الجزائر', 'سهل'],
+        ['جغرافيا', 'ما اسم المضيق المائي الذي يفصل بين المغرب وإسبانيا؟', 'جبل طارق', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة دولة إندونيسيا الواقعة في جزيرة جاوة؟', 'جاكرتا', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة العربية الواقعة في القرن الأفريقي وعاصمتها تحمل اسمها؟', 'جيبوتي', 'متوسط'],
+        ['جغرافيا', 'ما اسم أعلى سلسلة جبال في العالم وتقع في قارة آسيا؟', 'جبال الهيمالايا', 'متوسط'],
+        ['جغرافيا', 'ما اسم عروس البحر الأحمر وثاني أكبر مدن المملكة العربية السعودية؟', 'جدة', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة السعودية الواقعة جنوب غرب المملكة وتُلقب بلؤلؤة الجنوب؟', 'جازان', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة الصناعية السعودية الكبرى الواقعة على ساحل الخليج العربي؟', 'الجبيل', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة الواقعة في منطقة القوقاز وعاصمتها تبليسي؟', 'جورجيا', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة دولة غيانا في أمريكا الجنوبية؟', 'جورج تاون', 'صعب'],
+        ['علوم', 'ما اسم فرع الرياضيات الذي أسسه الخوارزمي ويعتمد على المعادلات؟', 'جبر', 'سهل'],
+        ['علوم', 'ما اسم الوحدة الوراثية المحمولة على الكروموسومات وتنقل الصفات؟', 'جين', 'متوسط'],
+        ['علوم', 'ما اسم القوة الطبيعية التي تجذب الأجسام نحو مركز الأرض؟', 'جاذبية', 'سهل'],
+        ['علوم', 'ما اسم عنصر الجرمانيوم شبه الفلزي الذي رمزه (Ge)؟', 'جرمانيوم', 'صعب'],
+        ['تاريخ', 'من هو العالم المسلم الملقب بأبي الكيمياء ومؤسس علم الكيمياء التجريبية؟', 'جابر بن حيان', 'متوسط'],
+        ['إسلاميات', 'ما اسم المشعر الحرام الذي يقف عليه الحجاج يوم التاسع من ذي الحجة؟', 'جبل عرفات', 'سهل'],
+        ['إسلاميات', 'من هو الصحابي الجليل الملقب بذي الجناحين وابن عم النبي ﷺ؟', 'جعفر بن أبي طالب', 'متوسط'],
+        ['لغة وأدب', 'من هو الكاتب العباسي الشهير مؤلف كتاب «الحيوان» و«البخلاء»؟', 'الجاحظ', 'متوسط'],
+        ['ثقافة عامة', 'ما اسم الحيوان الصحراوي الصبور الملقب بسفينة الصحراء؟', 'جمل', 'سهل'],
+        ['رياضة', 'ما اسم الفن القتالي الياباني الأولمبي الذي يعتمد على الرمي والتثبيت؟', 'جودو', 'سهل'],
+        ['رياضة', 'ما اسم الرياضة البدنية التي تعتمد على المرونة والتوازن والحركات البهلوانية؟', 'جمباز', 'سهل']
+      ],
+      'ح': [
+        ['تاريخ', 'ما اسم المعركة الفاصلة التي انتصر فيها صلاح الدين على الصليبيين عام 1187م؟', 'حطين', 'سهل'],
+        ['تاريخ', 'ما اسم الملك البابلي صاحب أشهر مسلة قوانين حجرية في التاريخ القديم؟', 'حمورابي', 'متوسط'],
+        ['تاريخ', 'ما اسم القائد القرطاجي الشهير الذي عبر جبال الألب بالفيلة لمحاربة روما؟', 'حنبعل', 'صعب'],
+        ['جغرافيا', 'ما اسم المدينة السورية العريقة التي تشتهر بقلعتها وصناعة الصابون؟', 'حلب', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة السورية التي تقع على نهر العاصي وتشتهر بالنواعير؟', 'حماة', 'متوسط'],
+        ['جغرافيا', 'ما اسم المدينة السورية الواقعة بين دمشق وحلب وتُلقب بمدينة ابن الوليد؟', 'حمص', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة السعودية الواقعة شمال وسط المملكة بين جبلي أجا وسلمى؟', 'حائل', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة الفلسطينية الساحلية الواقعة عند سفح جبل الكرمل؟', 'حيفا', 'متوسط'],
+        ['إسلاميات', 'من هو الصحابي الجليل الملقب بشاعر الرسول ﷺ؟', 'حسان بن ثابت', 'سهل'],
+        ['إسلاميات', 'من هو الصحابي الجليل صاحب سر رسول الله ﷺ؟', 'حذيفة بن اليمان', 'صعب'],
+        ['إسلاميات', 'ما اسم الركن الخامس من أركان الإسلام لمن استطاع إليه سبيلًا؟', 'حج', 'سهل'],
+        ['علوم', 'ما اسم العنصر الفلزي الانتقالي الذي رمزه (Fe) وعدده الذري 26؟', 'حديد', 'سهل'],
+        ['علوم', 'ما اسم الحيز الذي يشغله الجسم في الفراغ ويقاس بالمتر المكعب؟', 'حجم', 'متوسط'],
+        ['علوم', 'ما اسم الزاحف الذي يغير لون جلده للتمويه وتتحرك عيناه بشكل مستقل؟', 'حرباء', 'سهل'],
+        ['لغة وأدب', 'من هو شاعر العصر العباسي الملقب بأبي تمام واسمه الحقيقي؟', 'حبيب بن أوس الطائي', 'صعب'],
+        ['ثقافة عامة', 'ما اسم أضخم كائن بحري ثديي يعيش على كوكب الأرض؟', 'حوت', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الحيوان الثديي الذكي الذي ارتبط بالفروسية العربية الأصيلة؟', 'حصان', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الطائر الأبيض الجميل الذي يُعد رمزًا عالميًا للسلام؟', 'حمامة', 'سهل'],
+        ['رياضة', 'من هو الشخص المسؤول عن تطبيق القوانين وإدارة المباراة الرياضية؟', 'حكم', 'سهل']
+      ],
+      'خ': [
+        ['تاريخ', 'من هو عالم الرياضيات المسلم مؤسس علم الجبر وصاحب كتاب المختصر في حساب الجبر؟', 'الخوارزمي', 'سهل'],
+        ['تاريخ', 'من هو الصحابي الجليل الملقب بسيف الله المسلول؟', 'خالد بن الوليد', 'سهل'],
+        ['تاريخ', 'من هي الشاعرة المخضرمة التي اشتهرت برثاء أخويها صخر ومعاوية؟', 'الخنساء', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة جمهورية السودان عند ملتقى النيلين الأبيض والأزرق؟', 'الخرطوم', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة الفلسطينية التاريخية التي تضم الحرم الإبراهيمي الشريف؟', 'الخليل', 'سهل'],
+        ['جغرافيا', 'ما اسم المسطح المائي العربي الاستراتيجي الذي تطل عليه دول مجلس التعاون؟', 'الخليج العربي', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة السعودية الواقعة على ساحل الخليج العربي قرب الدمام؟', 'الخبر', 'سهل'],
+        ['جغرافيا', 'ما اسم الواحة التاريخية الواقعة شمال المدينة المنورة؟', 'خيبر', 'متوسط'],
+        ['علوم', 'ما اسم أصغر وحدة بنائية ووظيفية في أجسام الكائنات الحية؟', 'خلية', 'سهل'],
+        ['علوم', 'ما اسم العنصر الفلزي الذي رمزه (Zn) ويُستخدم في جلفنة الحديد؟', 'خارصين', 'متوسط'],
+        ['علوم', 'ما اسم الكائن الفطري الدقيق الذي يُستخدم في صناعة الخبز؟', 'خميرة', 'سهل'],
+        ['علوم', 'ما اسم الحيوان الثديي الليلي الوحيد القادر على الطيران الحقيقي؟', 'خفاش', 'سهل'],
+        ['إسلاميات', 'ما اسم الغزوة التي أشار فيها سلمان الفارسي بحفر خندق حول المدينة؟', 'الخندق', 'سهل'],
+        ['إسلاميات', 'من هي أم المؤمنين أول زوجات النبي ﷺ وأول من آمن به؟', 'خديجة', 'سهل'],
+        ['لغة وأدب', 'من هو العالم البصري واضع علم العروض وأول معجم عربي «العين»؟', 'الخليل بن أحمد الفراهيدي', 'صعب'],
+        ['ثقافة عامة', 'ما اسم المادة الصلبة التي نحصل عليها من جذوع الأشجار لصناعة الأثاث؟', 'خشب', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الفصل الذي تتساقط فيه أوراق الأشجار ويميل الجو للاعتدال؟', 'خريف', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الحيوان الضخم ذي القرن أو القرنين فوق أنفه ويعيش في أفريقيا وآسيا؟', 'خرتيت', 'متوسط']
+      ],
+      'د': [
+        ['جغرافيا', 'ما اسم عاصمة جمهورية أيرلندا وتلقب تاريخيًا بمدينة الضباب؟', 'دبلن', 'متوسط'],
+        ['جغرافيا', 'ما اسم أقدم عاصمة مأهولة باستمرار في التاريخ وعاصمة سوريا؟', 'دمشق', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة دولة قطر وتطل على الخليج العربي؟', 'الدوحة', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة السعودية الكبرى وعاصمة المنطقة الشرقية؟', 'الدمام', 'سهل'],
+        ['جغرافيا', 'ما اسم النهر العظيم الذي ينبع من تركيا ويمر بالعراق وبغداد؟', 'دجلة', 'سهل'],
+        ['جغرافيا', 'ما اسم النهر الأوروبي الشهير الذي يمر بعشر دول أوروبية ويصب في البحر الأسود؟', 'الدانوب', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة دولة تنزانيا الرسمية؟', 'دودوما', 'صعب'],
+        ['جغرافيا', 'ما اسم عاصمة دولة بنغلاديش؟', 'دكا', 'متوسط'],
+        ['جغرافيا', 'ما اسم الدولة الأوروبية الاسكندنافية التي عاصمتها كوبنهاغن؟', 'الدنمارك', 'متوسط'],
+        ['جغرافيا', 'ما اسم المدينة السعودية التي كانت عاصمة الدولة السعودية الأولى؟', 'الدرعية', 'سهل'],
+        ['علوم', 'ما اسم الجهاز الذي يحول الطاقة الحركية إلى طاقة كهربائية؟', 'دينامو', 'متوسط'],
+        ['علوم', 'ما اسم الكائن البحري الثديي الذكي الذي يتواصل بالموجات فوق الصوتية؟', 'دلفين', 'سهل'],
+        ['علوم', 'ما اسم وحدة قياس شدة الصوت ومستوى الضوضاء؟', 'ديسيبل', 'صعب'],
+        ['علوم', 'ما اسم السائل الأحمر الحيوي الذي يضخه القلب عبر الشرايين والأوردة؟', 'دم', 'سهل'],
+        ['تاريخ', 'ما اسم الدولة الإسلامية الكبرى التي حكمت من دمشق بين عامي 41هـ و132هـ؟', 'الدولة الأموية', 'متوسط'],
+        ['تاريخ', 'من هو الصحابي الجليل الذي كان جبريل عليه السلام يأتي في صورته؟', 'دحية الكلبي', 'صعب'],
+        ['لغة وأدب', 'ما اسم الكتاب الذي يجمع قصائد شاعر واحد مرتبة على القوافي؟', 'ديوان', 'سهل'],
+        ['ثقافة عامة', 'ما اسم العملة الرسمية لدولة الإمارات العربية المتحدة والمملكة المغربية؟', 'درهم', 'سهل'],
+        ['ثقافة عامة', 'ما اسم العملة الرسمية لدولة الكويت والأردن والبحرين والعراق؟', 'دينار', 'سهل']
+      ],
+      'ذ': [
+        ['إسلاميات', 'ما اللقب القرآني للنبي يونس عليه السلام؟', 'ذو النون', 'متوسط'],
+        ['إسلاميات', 'من هو الملك الصالح المذكور في سورة الكهف الذي بنى السد؟', 'ذو القرنين', 'سهل'],
+        ['إسلاميات', 'ما اسم الشهر الثاني عشر في التقويم الهجري وفيه مناسك الحج؟', 'ذو الحجة', 'سهل'],
+        ['إسلاميات', 'ما اسم الشهر الحادي عشر في التقويم الهجري وهو من الأشهر الحرم؟', 'ذو القعدة', 'متوسط'],
+        ['تاريخ', 'ما اسم المعركة التاريخية الشهيرة التي انتصر فيها العرب على الفرس قبل الإسلام؟', 'ذي قار', 'متوسط'],
+        ['تاريخ', 'ما اللقب الذي عُرف به بعض كبار الوزراء في الأندلس كابن زيدون؟', 'ذو الوزارتين', 'صعب'],
+        ['علوم', 'ما اسم أصغر وحدة بناء للمادة تحتفظ بخصائص العنصر الكيميائي؟', 'ذرة', 'سهل'],
+        ['علوم', 'ما اسم الوحدة القديمة لقياس الطول وكانت تعادل طول الساعد تقريبًا؟', 'ذراع', 'متوسط'],
+        ['علوم', 'ما اسم قدرة العقل على تخزين المعلومات واسترجاعها عند الحاجة؟', 'ذاكرة', 'سهل'],
+        ['ثقافة عامة', 'ما اسم المعدن النفيس الأصفر الذي لا يصدأ ويُرمز له كيميائيًا بـ (Au)؟', 'ذهب', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الحيوان المفترس الذي يعيش في قطعان ويُلقب بالسرحان؟', 'ذئب', 'متوسط'],
+        ['ثقافة عامة', 'ما اسم النبات الزراعي أصفر الحبوب الذي يُصنع منه الفشار؟', 'ذرة', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة اليمنية التاريخية التي كانت عاصمة لمملكة حمير؟', 'ذمار', 'صعب'],
+        ['لغة وأدب', 'ما اسم الفصاحة وطلاقة اللسان وسرعة البديهة في التعبير؟', 'ذلاقة', 'صعب']
+      ],
+      'ر': [
+        ['جغرافيا', 'ما اسم عاصمة المملكة العربية السعودية؟', 'الرياض', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة المملكة المغربية وتقع على المحيط الأطلسي؟', 'الرباط', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة جمهورية إيطاليا وتضم الفاتيكان؟', 'روما', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة دولة آيسلندا وأقصى عاصمة في شمال العالم؟', 'ريكيافيك', 'متوسط'],
+        ['جغرافيا', 'ما اسم أكبر دولة في العالم مساحةً وتمتد بين أوروبا وآسيا؟', 'روسيا', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة الأفريقية التي تُلقب بأرض الألف تل وعاصمتها كيغالي؟', 'رواندا', 'متوسط'],
+        ['جغرافيا', 'ما اسم أكبر صحراء رملية متصلة في العالم وتقع جنوب الجزيرة العربية؟', 'الربع الخالي', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة المصرية التي عُثر فيها على الحجر الذي فك رموز الهيروغليفية؟', 'رشيد', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة جمهورية لاتفيا المطلة على بحر البلطيق؟', 'ريغا', 'صعب'],
+        ['علوم', 'ما اسم العالم الفيزيائي الألماني مكتشف الأشعة السينية (X-ray)؟', 'رونتغن', 'متوسط'],
+        ['علوم', 'ما اسم العنصر الفلزي الثقيل الذي رمزه (Pb) وعدده الذري 82؟', 'رصاص', 'متوسط'],
+        ['علوم', 'ما اسم العنصر الفلزي النادر الذي رمزه (Rh) ويُعد من أغلى المعادن الثمينة؟', 'روديوم', 'صعب'],
+        ['علوم', 'ما اسم الجهاز الذي يكتشف الأجسام البعيدة ويحدد سرعتها باستخدام الموجات؟', 'رادار', 'سهل'],
+        ['علوم', 'ما اسم العضو الإسفنجي المسؤول عن تبادل الغازات والتنفس في الإنسان؟', 'رئة', 'سهل'],
+        ['إسلاميات', 'ما اسم الشهر التاسع في التقويم الهجري وهو شهر الصيام والقرآن؟', 'رمضان', 'سهل'],
+        ['تاريخ', 'من هو الخليفة العباسي الذي ازدهرت في عهده بغداد ولقبه الرشيد؟', 'هارون الرشيد', 'سهل'],
+        ['لغة وأدب', 'ما اسم القصة الأدبية الطويلة السردية ذات الأحداث والشخصيات المتعددة؟', 'رواية', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الفاكهة ذات القشرة الحمراء وبداخلها مئات الحبوب الياقوتية؟', 'رمان', 'سهل'],
+        ['رياضة', 'ما اسم اللعبة الجماعية الشهيرة التي تُلعب باليد والقدم بكره بيضاوية الشكل؟', 'رغبي', 'متوسط']
+      ],
+      'ز': [
+        ['علوم', 'ما اسم الكوكب السادس بعدًا عن الشمس والمشهور بحلقاته الجليدية؟', 'زحل', 'سهل'],
+        ['علوم', 'ما اسم الكوكب الثاني بعدًا عن الشمس وأشد الكواكب حرارة ولمعانًا؟', 'الزهرة', 'سهل'],
+        ['علوم', 'ما اسم العنصر الفلزي السائل الفضي في درجة حرارة الغرفة ورمزه (Hg)؟', 'زئبق', 'متوسط'],
+        ['علوم', 'ما اسم العنصر الكيميائي الذي رمزه (Zr) ويُستخدم في المفاعلات النووية؟', 'زركونيوم', 'صعب'],
+        ['علوم', 'ما اسم الاهتزاز المفاجئ في القشرة الأرضية الذي يسبب هزات أرضية؟', 'زلزال', 'سهل'],
+        ['تاريخ', 'من هو الموسيقي والأديب الأندلسي الذي أضاف الوتر الخامس للعود؟', 'زرياب', 'متوسط'],
+        ['تاريخ', 'من هو القائد السلجوقي بطل تحرير الرها ووالد نور الدين محمود؟', 'عماد الدين زنكي', 'صعب'],
+        ['جغرافيا', 'ما اسم الجزيرة التنزانية الشهيرة في المحيط الهندي بتجارة التوابل؟', 'زنجبار', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة دولة كرواتيا الأوروبية؟', 'زغرب', 'متوسط'],
+        ['جغرافيا', 'ما اسم الدولة الواقعة في جنوب أفريقيا وتضم شلالات فيكتوريا وعاصمتها لوساكا؟', 'زامبيا', 'متوسط'],
+        ['إسلاميات', 'ما اسم البئر المباركة في المسجد الحرام التي فجّرها الله لإسماعيل وأمه هاجر؟', 'زمزم', 'سهل'],
+        ['إسلاميات', 'ما اسم الركن الثالث من أركان الإسلام وهو حق مالي للفقراء؟', 'زكاة', 'سهل'],
+        ['إسلاميات', 'من هو الصحابي الجليل حواري رسول الله ﷺ وأحد العشرة المبشرين بالجنة؟', 'الزبير بن العوام', 'متوسط'],
+        ['إسلاميات', 'من هو الصحابي الوحيد الذي ذُكر اسمه صريحًا في القرآن الكريم؟', 'زيد بن حارثة', 'متوسط'],
+        ['ثقافة عامة', 'ما اسم أغلى التوابل في العالم ويُستخرج من مياسم زهرة البنفسج؟', 'زعفران', 'متوسط'],
+        ['ثقافة عامة', 'ما اسم الحجر الكريم الأخضر النفيس الذي تشتهر به كولومبيا؟', 'زمرد', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الحيوان البري ذي الرقبة الطويلة جدًا والجلد المرقط؟', 'زرافة', 'سهل']
+      ],
+      'س': [
+        ['جغرافيا', 'ما اسم عاصمة جمهورية كوريا الجنوبية؟', 'سيول', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة دولة السويد وتقع على أرخبيل من الجزر؟', 'ستوكهولم', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة دولة البوسنة والهرسك؟', 'سراييفو', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة دولة تشيلي في أمريكا الجنوبية؟', 'سانتياغو', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة دولة مقدونيا الشمالية؟', 'سكوبيه', 'صعب'],
+        ['جغرافيا', 'ما اسم أكبر دولة في شبه الجزيرة العربية وعاصمتها الرياض؟', 'السعودية', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة العربية الواقعة في بلاد الشام وعاصمتها دمشق؟', 'سوريا', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة العربية الكبرى في شمال شرق أفريقيا ويمر بها نهر النيل؟', 'السودان', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة الأوروبية التي تشتهر بجبال الألب والساعات وعاصمتها برن؟', 'سويسرا', 'سهل'],
+        ['جغرافيا', 'ما اسم القناة الملاحية المصرية العالمية التي تربط البحر المتوسط بالأحمر؟', 'السويس', 'سهل'],
+        ['علوم', 'ما اسم العنصر شبه الفلزي الذي رمزه (Si) وهو أساس صناعة الرقائق الإلكترونية؟', 'سيليكون', 'متوسط'],
+        ['علوم', 'ما اسم العنصر الكيميائي الذي رمزه (Sr) ويُعطي اللون الأحمر في الألعاب النارية؟', 'سترونتيوم', 'صعب'],
+        ['علوم', 'ما اسم كمية المسافة المقطوعة خلال وحدة الزمن؟', 'سرعة', 'سهل'],
+        ['إسلاميات', 'من هو الصحابي الجليل الذي أشار بحفر الخندق وهو من بلاد فارس؟', 'سلمان الفارسي', 'سهل'],
+        ['إسلاميات', 'ما اسم السورة القرآنية التي تعدل ثلث القرآن الكريم؟', 'سورة الإخلاص', 'سهل'],
+        ['إسلاميات', 'ما اسم آخر سورة في ترتيب المصحف الشريف؟', 'سورة الناس', 'سهل'],
+        ['تاريخ', 'من هو الفيلسوف اليوناني الشهير أستاذ أفلاطون؟', 'سقراط', 'متوسط'],
+        ['ثقافة عامة', 'ما اسم الحيوان الزاحف البطيء الذي يحمل درعًا عظميًا صلبًا على ظهره؟', 'سلحفاة', 'سهل'],
+        ['رياضة', 'ما اسم الرياضة المائية الأولمبية التي تعتمد على الطفو والاندفاع في الماء؟', 'سباحة', 'سهل']
+      ],
+      'ش': [
+        ['علوم', 'ما اسم الوعاء الدموي الذي ينقل الدم المؤكسج من القلب إلى أنحاء الجسم؟', 'شريان', 'سهل'],
+        ['علوم', 'ما اسم النجم المركزي المضيء في مجموعتنا الشمسية؟', 'شمس', 'سهل'],
+        ['علوم', 'ما اسم الاتجاه الجغرافي المقابل للجنوب؟', 'شمال', 'سهل'],
+        ['علوم', 'ما اسم الاتجاه الجغرافي الذي تشرق منه الشمس كل صباح؟', 'شرق', 'سهل'],
+        ['علوم', 'ما اسم الغدة الصماء الصغيرة في الدماغ التي تفرز هرمون الميلاتونين؟', 'صنوبرية', 'صعب'],
+        ['إسلاميات', 'ما اسم الشهر الثامن في التقويم الهجري ويسبق شهر رمضان مباشرة؟', 'شعبان', 'سهل'],
+        ['إسلاميات', 'ما اسم الشهر العاشر في التقويم الهجري ويأتي بعد رمضان وفيه عيد الفطر؟', 'شوال', 'سهل'],
+        ['إسلاميات', 'ما اسم مبدأ تبادل الرأي في الإسلام لاتخاذ القرار الأصوب؟', 'شورى', 'سهل'],
+        ['لغة وأدب', 'من هو الشاعر الجاهلي الأزدي صاحب «لامية العرب»؟', 'الشنفرى', 'صعب'],
+        ['لغة وأدب', 'ما اسم الكلام العربي الموزون المقفى المعبر عن المشاعر؟', 'شعر', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة الإماراتية التي تُلقب بعاصمة الثقافة العربية؟', 'الشارقة', 'سهل'],
+        ['جغرافيا', 'ما اسم المنتج السياحي المصري الشهير في جنوب سيناء على البحر الأحمر؟', 'شرم الشيخ', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة الأمريكية الكبرى الواقعة في ولاية إلينوي وتُلقب بمدينة الرياح؟', 'شيكاغو', 'متوسط'],
+        ['ثقافة عامة', 'ما اسم اللعبة الذهنية العريقة التي تُلعب على رقعة ذات 64 مربعًا؟', 'شطرنج', 'سهل'],
+        ['ثقافة عامة', 'ما اسم فصل البرد والأمطار والثلوج في السنة؟', 'شتاء', 'سهل'],
+        ['رياضة', 'ما اسم الفترة الزمنية التي تنقسم إليها مباراة كرة القدم (45 دقيقة)؟', 'شوط', 'سهل']
+      ],
+      'ص': [
+        ['تاريخ', 'من هو القائد الإسلامي البطل محرر القدس وبطل معركة حطين؟', 'صلاح الدين الأيوبي', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة الجمهورية اليمنية؟', 'صنعاء', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة دولة بلغاريا الأوروبية؟', 'صوفيا', 'متوسط'],
+        ['جغرافيا', 'ما اسم المدينة العُمانية الساحلية التي تشتهر بالخريف واللبان؟', 'صلالة', 'متوسط'],
+        ['جغرافيا', 'ما اسم الدولة الآسيوية الكبرى التي تضم السور العظيم وعاصمتها بكين؟', 'الصين', 'سهل'],
+        ['علوم', 'ما اسم العنصر الفلزي القلوي النشط الذي رمزه (Na) ويدخل في ملح الطعام؟', 'صوديوم', 'متوسط'],
+        ['علوم', 'ما اسم الظاهرة الصوتية الناتجة عن انعكاس الموجات الصوتية عن حاجز بعيد؟', 'صدى', 'سهل'],
+        ['علوم', 'ما اسم الطبقة البنية الحمراء التي تتكون على الحديد عند تعرضه للرطوبة؟', 'صدأ', 'سهل'],
+        ['علوم', 'ما اسم المركبة الفضائية التي تنطلق بقوة الدفع النفاث لاختراق الغلاف الجوي؟', 'صاروخ', 'سهل'],
+        ['إسلاميات', 'ما اسم أصح كتاب بعد القرآن الكريم في الحديث النبوي الشريف؟', 'صحيح البخاري', 'سهل'],
+        ['إسلاميات', 'ما اسم الركن الثاني من أركان الإسلام وهي عماد الدين؟', 'صلاة', 'سهل'],
+        ['إسلاميات', 'من هو الصحابي الجليل الذي باع نفسه لله في الهجرة ولقبه النبي بربح البيع؟', 'صهيب الرومي', 'متوسط'],
+        ['ثقافة عامة', 'ما اسم الطائر الجارح الأصيل الذي يشتهر بحدة بصره وسرعة انقضاضه؟', 'صقر', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الأرض الرملية الشاسعة قليلة الأمطار والنباتات؟', 'صحراء', 'سهل']
+      ],
+      'ض': [
+        ['لغة وأدب', 'ما اسم الحرف الخامس عشر من الهجاء وتُسمى اللغة العربية باسمه؟', 'ضاد', 'سهل'],
+        ['لغة وأدب', 'ما اسم الكلمة التي تحل محل الاسم الظاهر في النحو العربي؟', 'ضمير', 'سهل'],
+        ['لغة وأدب', 'ما اسم الكلمة التي تحمل معنى معاكسًا لكلمة أخرى في اللغة؟', 'ضد', 'سهل'],
+        ['علوم', 'ما اسم القوة المؤثرة عموديًا على وحدة المساحة وتُقاس بالباسكال؟', 'ضغط', 'متوسط'],
+        ['علوم', 'ما اسم الإشعاع الكهرومغناطيسي المرئي الذي يتيح للعين الرؤية؟', 'ضوء', 'سهل'],
+        ['علوم', 'ما اسم الكائن البرمائي الذي يتنفس بالخياشيم في صغره وبالرئتين عند بلوغه؟', 'ضفدع', 'متوسط'],
+        ['إسلاميات', 'ما اسم السورة المكية التي أقسم الله فيها بوقت ارتفاع الشمس والليل؟', 'الضحى', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة السعودية الساحلية الواقعة شمال البحر الأحمر في منطقة تبوك؟', 'ضباء', 'متوسط'],
+        ['ثقافة عامة', 'ما اسم الحيوان المفترس الذي يُعرف بصوته الشبيه بالضحك البشري؟', 'ضبع', 'سهل'],
+        ['ثقافة عامة', 'ما اسم السحابة الكثيفة القريبة من سطح الأرض التي تحجب الرؤية؟', 'ضباب', 'سهل'],
+        ['رياضة', 'ما اسم الركلة التي تُحتسب عند ارتكاب خطأ داخل منطقة الـ 18؟', 'ضربة جزاء', 'سهل']
+      ],
+      'ط': [
+        ['تاريخ', 'من هو القائد المسلم فاتح الأندلس الذي سُمي المضيق باسمه؟', 'طارق بن زياد', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة دولة اليابان وأكبر تجمع حضري في العالم؟', 'طوكيو', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة دولة أوزبكستان في آسيا الوسطى؟', 'طشقند', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة دولة ليبيا وتقع على ساحل البحر المتوسط؟', 'طرابلس', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة السعودية الجميلة الواقعة في منطقة مكة وتُلقب بمصيف العرب؟', 'الطائف', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة المغربية العريقة التي تطل على ملتقى الأطلسي والمتوسط؟', 'طنجة', 'متوسط'],
+        ['جغرافيا', 'ما اسم الدولة في آسيا الوسطى التي عاصمتها دوشنبه؟', 'طاجيكستان', 'متوسط'],
+        ['علوم', 'ما اسم العضو اللمفاوي في الجانب الأيسر من البطن الذي ينقي الدم من الخلايا الهرمة؟', 'طحال', 'متوسط'],
+        ['علوم', 'ما اسم القوة الفيزيائية التي تدفع الأجسام المغمورة في السوائل إلى الأعلى؟', 'طفو', 'متوسط'],
+        ['علوم', 'ما اسم القدرة على بذل شغل أو إحداث تغيير في الفيزياء؟', 'طاقة', 'سهل'],
+        ['علوم', 'ما اسم الطيف الكهرومغناطيسي الذي يضم ألوان قوس قزح السبعة؟', 'طيف مرئي', 'صعب'],
+        ['إسلاميات', 'من هو الصحابي الجليل الملقب بطلحة الخير وأحد العشرة المبشرين بالجنة؟', 'طلحة بن عبيد الله', 'متوسط'],
+        ['إسلاميات', 'ما اسم الدوران حول الكعبة المشرفة سبعة أشواط في الحج والعمرة؟', 'طواف', 'سهل'],
+        ['لغة وأدب', 'من هو عميد الأدب العربي ومؤلف كتاب «الأيام»؟', 'طه حسين', 'سهل'],
+        ['لغة وأدب', 'من هو الشاعر الجاهلي الشاب صاحب المعلقة الذي قُتل في ريعان شبابه؟', 'طرفة بن العبد', 'صعب'],
+        ['ثقافة عامة', 'ما اسم الطائر الجميل الذي يشتهر بذيله المروحي الملوّن الزاهي؟', 'طاووس', 'سهل'],
+        ['رياضة', 'ما اسم اللعبة الرياضية التي يتنافس فيها فريقان بتمرير الكرة فوق شبكة عالية؟', 'طائرة', 'سهل']
+      ],
+      'ظ': [
+        ['جغرافيا', 'ما اسم المدينة السعودية في المنطقة الشرقية التي تضم مقر شركة أرامكو؟', 'الظهران', 'سهل'],
+        ['جغرافيا', 'ما اسم المحافظة العُمانية الجنوبية التي تشتهر بموسم الخريف وأشجار اللبان؟', 'ظفار', 'متوسط'],
+        ['علوم', 'ما اسم المنطقة المعتمة التي تتكون خلف الجسم المعتم عند اعتراضه للضوء؟', 'ظل', 'سهل'],
+        ['علوم', 'ما اسم الظاهرة الفلكية حين يدخل جرم سماوي في ظل جرم آخر كالخسوف؟', 'ظل فلكي', 'متوسط'],
+        ['إسلاميات', 'ما اسم الصلاة المفروضة الثانية في اليوم وتُصلى بعد زوال الشمس؟', 'ظهر', 'سهل'],
+        ['إسلاميات', 'ما اسم المذهب الفقهي الذي أسسه داود الأصفهاني وأحياه ابن حزم؟', 'الظاهرية', 'صعب'],
+        ['لغة وأدب', 'ما اسم الاسم المنصوب الذي يدل على زمان وقوع الفعل أو مكانه؟', 'ظرف', 'متوسط'],
+        ['ثقافة عامة', 'ما اسم الحيوان البري الرشيق سريع الجري الذي يشبه الغزال؟', 'ظبي', 'سهل'],
+        ['ثقافة عامة', 'ما اسم العطش الشديد والحاجة إلى شرب الماء؟', 'ظمأ', 'سهل']
+      ],
+      'ع': [
+        ['تاريخ', 'من هو القائد المسلم الذي فتح مصر في عهد عمر بن الخطاب؟', 'عمرو بن العاص', 'سهل'],
+        ['تاريخ', 'من هو الخليفة الأموي العادل الملقب بخامس الخلفاء الراشدين؟', 'عمر بن عبد العزيز', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة المملكة الأردنية الهاشمية؟', 'عمّان', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة العربية الخليجية التي عاصمتها مسقط؟', 'عُمان', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة التاريخية الصخرية الأثرية في شمال غرب السعودية؟', 'العلا', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة الفلسطينية الساحلية التي صمدت أمام حصار نابليون؟', 'عكا', 'متوسط'],
+        ['جغرافيا', 'ما اسم المدينة الإماراتية الخضراء التابعة لإمارة أبوظبي؟', 'العين', 'سهل'],
+        ['علوم', 'ما اسم أقرب كواكب المجموعة الشمسية إلى الشمس وأصغرها حجمًا؟', 'عطارد', 'سهل'],
+        ['علوم', 'ما اسم الجزء الشفاف المحدب في العين الذي يجمع الأشعة الضوئية؟', 'عدسة', 'متوسط'],
+        ['علوم', 'ما اسم المادة الطبيعية الحلوة التي ينتجها النحل من رحيق الأزهار؟', 'عسل', 'سهل'],
+        ['إسلاميات', 'من هو ثاني الخلفاء الراشدين الملقب بالفاروق؟', 'عمر بن الخطاب', 'سهل'],
+        ['إسلاميات', 'من هو ثالث الخلفاء الراشدين الملقب بذي النورين؟', 'عثمان بن عفان', 'سهل'],
+        ['إسلاميات', 'من هو رابع الخلفاء الراشدين وابن عم النبي ﷺ؟', 'علي بن أبي طالب', 'سهل'],
+        ['لغة وأدب', 'ما اسم العلم الذي يدرس أوزان الشعر العربي وبحوره وتفعيلاته؟', 'عروض', 'متوسط'],
+        ['لغة وأدب', 'من هو الفارس والشاعر الجاهلي صاحب المعلقة وبطل بني عبس؟', 'عنترة بن شداد', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الطائر الجارح الضخم قوي البنية الذي يُلقب بسيد الطيور؟', 'عقاب', 'سهل']
+      ],
+      'غ': [
+        ['تاريخ', 'ما اسم آخر معاقل المسلمين في الأندلس التي سقطت عام 1492م؟', 'غرناطة', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة الأفريقية التي تقع في غرب أفريقيا وعاصمتها أكرا؟', 'غانا', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة دولة بوتسوانا في جنوب أفريقيا؟', 'غابورون', 'صعب'],
+        ['جغرافيا', 'ما اسم المدينة الفلسطينية الساحلية العريقة الواقعة جنوب غرب فلسطين؟', 'غزة', 'سهل'],
+        ['علوم', 'ما اسم الغدة الصماء الموجودة في مقدمة الرقبة وتنظم الأيض في الجسم؟', 'غدة درقية', 'متوسط'],
+        ['علوم', 'ما اسم الطبقة الغازية المحيطة بالكرة الأرضية وتحميها من النيازك؟', 'غلاف جوي', 'سهل'],
+        ['علوم', 'ما اسم العنصر الفلزي الطري الذي ينصهر في راحة اليد ورمزه (Ga)؟', 'غاليوم', 'صعب'],
+        ['إسلاميات', 'ما اسم المعركة التي قادها النبي ﷺ بنفسه في سبيل الله؟', 'غزوة', 'سهل'],
+        ['لغة وأدب', 'ما اسم الغرض الشعري الذي يصف الجمال والحب العفيف في الأدب العربي؟', 'غزل', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الطائر الأسود شديد الذكاء الذي ذُكر في قصة ابني آدم؟', 'غراب', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الحيوان البري الرشيق سريع الجري الذي يُضرب بجمال عينيه المثل؟', 'غزال', 'سهل']
+      ],
+      'ف': [
+        ['جغرافيا', 'ما اسم الدولة الأوروبية الاسكندنافية التي عاصمتها هلسنكي؟', 'فنلندا', 'متوسط'],
+        ['جغرافيا', 'ما اسم الدولة الأوروبية التي عاصمتها باريس وتشتهر ببرج إيفل؟', 'فرنسا', 'سهل'],
+        ['جغرافيا', 'ما اسم النهر العربي العظيم الذي ينبع من تركيا ويلتقي بدجلة في العراق؟', 'الفرات', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة المغربية التي تضم أقدم جامعة مستمرة في العالم (القرويين)؟', 'فاس', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة دولة مالطا في البحر المتوسط؟', 'فاليتا', 'صعب'],
+        ['جغرافيا', 'ما اسم عاصمة دولة النمسا وتُلقب بعاصمة الموسيقى؟', 'فيينا', 'سهل'],
+        ['علوم', 'ما اسم العلم الطبيعي الذي يدرس المادة والطاقة والقوى والحركة؟', 'فيزياء', 'سهل'],
+        ['علوم', 'ما اسم العلم الذي يدرس النجوم والكواكب والمجرات والكون؟', 'فلك', 'سهل'],
+        ['علوم', 'ما اسم العنصر الكيميائي الأكثر نشاطًا وكهرسلبية ورمزه (F)؟', 'فلور', 'متوسط'],
+        ['علوم', 'ما اسم العنصر الفلزي النادر الذي رمزه (V) ويُستخدم لتقوية الفولاذ؟', 'فاناديوم', 'صعب'],
+        ['تاريخ', 'من هو الفيلسوف المسلم الملقب بالمعلم الثاني بعد أرسطو؟', 'الفارابي', 'متوسط'],
+        ['إسلاميات', 'ما اسم أول سورة في القرآن الكريم وتُسمى أم الكتاب والسبع المثاني؟', 'الفاتحة', 'سهل'],
+        ['لغة وأدب', 'من هو الشاعر الأموي همام بن غالب الشهير بـ...؟', 'الفرزدق', 'متوسط'],
+        ['ثقافة عامة', 'ما اسم أسرع حيوان بري على وجه الأرض وتصل سرعته إلى 115 كم/س؟', 'فهد', 'سهل'],
+        ['ثقافة عامة', 'ما اسم أضخم حيوان بري على وجه الأرض وله خرطوم طويل؟', 'فيل', 'سهل']
+      ],
+      'ق': [
+        ['جغرافيا', 'ما اسم المدينة التونسية التاريخية التي أسسها عقبة بن نافع؟', 'القيروان', 'متوسط'],
+        ['جغرافيا', 'ما اسم المدينة الفلسطينية المقدسة التي تضم المسجد الأقصى وقبة الصخرة؟', 'القدس', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة جمهورية مصر العربية وأكبر مدنها؟', 'القاهرة', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة العربية الخليجية التي عاصمتها الدوحة؟', 'قطر', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة السعودية الساحلية على البحر الأحمر في منطقة مكة؟', 'القنفذة', 'متوسط'],
+        ['علوم', 'ما اسم الجرم السماوي الوحيد التابع للأرض؟', 'قمر', 'سهل'],
+        ['علوم', 'ما اسم الظاهرة البصرية التي تظهر بسبعة ألوان عند انكسار الضوء في قطرات المطر؟', 'قوس قزح', 'سهل'],
+        ['علوم', 'ما اسم العضو العضلي الرئيسي في الجهاز الدوري الذي يضخ الدم؟', 'قلب', 'سهل'],
+        ['تاريخ', 'من هو القائد المسلم الذي فتح بلاد ما وراء النهر وسمرقند وبخارى؟', 'قتيبة بن مسلم', 'متوسط'],
+        ['إسلاميات', 'ما اسم الكتاب السماوي المعجز المنزل على نبينا محمد ﷺ؟', 'القرآن الكريم', 'سهل'],
+        ['إسلاميات', 'ما اسم الاتجاه الذي يتوجه إليه المسلمون في صلاتهم نحو الكعبة المشرفة؟', 'قبلة', 'سهل'],
+        ['لغة وأدب', 'ما اسم المقطوعة الشعرية التي تتكون من سبعة أبيات فأكثر على وزن واحد؟', 'قصيدة', 'سهل'],
+        ['ثقافة عامة', 'ما اسم المشروب المنبه الشهير الذي يُحضر من البن المحمص والمطحون؟', 'قهوة', 'سهل']
+      ],
+      'ك': [
+        ['جغرافيا', 'ما اسم عاصمة دولة ماليزيا وتشتهر بالبرجين التوأمين؟', 'كوالالمبور', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة دولة نيبال وتقع قرب جبال الهيمالايا؟', 'كاتماندو', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة دولة سريلانكا التجارية؟', 'كولومبو', 'متوسط'],
+        ['جغرافيا', 'ما اسم الدولة العربية الخليجية التي عاصمتها مدينة الكويت؟', 'الكويت', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة الكبرى في أمريكا الشمالية وعاصمتها أوتاوا؟', 'كندا', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة جمهورية الكونغو الديمقراطية؟', 'كينشاسا', 'صعب'],
+        ['علوم', 'ما اسم العلم الذي يدرس تركيب المادة وخصائصها وتفاعلاتها؟', 'كيمياء', 'سهل'],
+        ['علوم', 'ما اسم العنصر الأساس للحياة العضوية ورمزه (C) ويكون الألماس؟', 'كربون', 'متوسط'],
+        ['علوم', 'ما اسم العنصر الفلزي الانتقالي الذي رمزه (Co) ويُستخدم في البطاريات والسبائك؟', 'كوبالت', 'صعب'],
+        ['علوم', 'ما اسم العضو الهضمي الكبير الذي ينتج العصارة الصفراوية وينقي السموم؟', 'كبد', 'سهل'],
+        ['تاريخ', 'من هو الفيلسوف العربي الملقب بفيلسوف العرب ومؤسس الفلسفة الإسلامية؟', 'الكندي', 'متوسط'],
+        ['إسلاميات', 'ما اسم اللقب القرآني لنبي الله موسى عليه السلام؟', 'كليم الله', 'سهل'],
+        ['إسلاميات', 'ما اسم المبنى المكعب الشريف في المسجد الحرام وهو قبلة المسلمين؟', 'الكعبة', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الحيوان الجرابي الأسترالي الذي يحمل صغيره في جراب؟', 'كنغر', 'سهل'],
+        ['رياضة', 'ما اسم أشهر رياضة جماعية في العالم تُلعب بقدمين و11 لاعبًا لكل فريق؟', 'كرة القدم', 'سهل']
+      ],
+      'ل': [
+        ['جغرافيا', 'ما اسم عاصمة دولة البرتغال المطلة على المحيط الأطلسي؟', 'لشبونة', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة المملكة المتحدة وتقع على نهر التايمز؟', 'لندن', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة العربية الواقعة في شمال أفريقيا وعاصمتها طرابلس؟', 'ليبيا', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة العربية الواقعة في بلاد الشام وعاصمتها بيروت؟', 'لبنان', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة دولة سلوفينيا الأوروبية؟', 'ليوبليانا', 'صعب'],
+        ['جغرافيا', 'ما اسم عاصمة دولة بوليفيا الإدارية وأعلى عاصمة في العالم؟', 'لاباز', 'صعب'],
+        ['جغرافيا', 'ما اسم الدولة الأوروبية الصغيرة الواقعة بين فرنسا وألمانيا وبلجيكا؟', 'لوكسمبورغ', 'متوسط'],
+        ['علوم', 'ما اسم العنصر الفلزي الأخف وزنًا ورمزه (Li) ويُستخدم في بطاريات الهواتف؟', 'ليثيوم', 'متوسط'],
+        ['علوم', 'ما اسم الأنزيم الهاضم للدهون الذي يفرزه البنكرياس؟', 'ليبيز', 'صعب'],
+        ['علوم', 'ما اسم العضو العضلي في الفم المسؤول عن التذوق والنطق؟', 'لسان', 'سهل'],
+        ['إسلاميات', 'ما اسم الليلة المباركة في رمضان التي هي خير من ألف شهر؟', 'ليلة القدر', 'سهل'],
+        ['إسلاميات', 'من هو الحكيم الصالح الذي سُميت باسمه سورة في القرآن الكريم؟', 'لقمان', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الجوهرة الطبيعية البيضاء التي تتكون داخل المحار في البحار؟', 'لؤلؤ', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الثمرة الحمضية الصفراء أو الخضراء الغنية بفيتامين ج؟', 'ليمون', 'سهل']
+      ],
+      'م': [
+        ['علوم', 'ما اسم أضخم كوكب في المجموعة الشمسية وله بقعة حمراء عظيمة؟', 'المشتري', 'سهل'],
+        ['علوم', 'ما اسم الكوكب الرابع بعدًا عن الشمس والمعروف بالكوكب الأحمر؟', 'المريخ', 'سهل'],
+        ['علوم', 'ما اسم العنصر الفلزي الذي رمزه (Mg) ويدخل في تركيب الكلوروفيل؟', 'مغنيسيوم', 'متوسط'],
+        ['علوم', 'ما اسم العنصر الفلزي الذي رمزه (Mo) ويُستخدم في سبائك الفولاذ المقاوم للحرارة؟', 'موليبدنوم', 'صعب'],
+        ['علوم', 'ما اسم الجهاز البصري الدقيق المستخدم لتكبير الخلايا والكائنات الدقيقة؟', 'مجهر', 'سهل'],
+        ['جغرافيا', 'ما اسم أقدس مدينة عند المسلمين وتضم المسجد الحرام؟', 'مكة المكرمة', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة العربية العريقة الواقعة في شمال شرق أفريقيا وعاصمتها القاهرة؟', 'مصر', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة العربية الواقعة في أقصى غرب الوطن العربي وعاصمتها الرباط؟', 'المغرب', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة العربية في شمال غرب أفريقيا وعاصمتها نواكشوط؟', 'موريتانيا', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة سلطنة عُمان وتطل على بحر عُمان؟', 'مسقط', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة دولة موزمبيق في جنوب شرق أفريقيا؟', 'مابوتو', 'صعب'],
+        ['تاريخ', 'من هو الخليفة العباسي الذي أسس مرصد بغداد وطور بيت الحكمة؟', 'المأمون', 'متوسط'],
+        ['لغة وأدب', 'من هو الشاعر العباسي الشهير الذي قال: أنا الذي نظر الأعمى إلى أدبي؟', 'المتنبي', 'سهل'],
+        ['إسلاميات', 'ما اسم الشهر الأول في التقويم الهجري وهو من الأشهر الحرم؟', 'محرم', 'سهل'],
+        ['إسلاميات', 'من هو نبي الله الذي أرسله الله إلى فرعون وأنزل عليه التوراة؟', 'موسى', 'سهل'],
+        ['رياضة', 'ما اسم المساحة المخصصة لإقامة المباريات الرياضية ككرة القدم؟', 'ملعب', 'سهل']
+      ],
+      'ن': [
+        ['جغرافيا', 'ما اسم أطول نهر في قارة أفريقيا ويصب في البحر المتوسط؟', 'النيل', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة الجزيرية في جنوب غرب المحيط الهادئ وعاصمتها ويلينغتون؟', 'نيوزيلندا', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة دولة قبرص؟', 'نيقوسيا', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة دولة موريتانيا؟', 'نواكشوط', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة دولة الهند؟', 'نيودلهي', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة دولة تشاد في وسط أفريقيا؟', 'نجامينا', 'صعب'],
+        ['علوم', 'ما اسم الغاز الأكثر وفرة في الغلاف الجوي للأرض بنسبة 78%؟', 'نيتروجين', 'سهل'],
+        ['علوم', 'ما اسم الجسيم المتعادل كهربائيًا داخل نواة الذرة؟', 'نيوترون', 'متوسط'],
+        ['علوم', 'ما اسم أبعد كواكب المجموعة الشمسية عن الشمس ويتميز بلونه الأزرق العميق؟', 'نبتون', 'متوسط'],
+        ['علوم', 'ما اسم العنصر الفلزي النادر الذي رمزه (Nd) ويُصنع منه أقوى المغناطيسات الدائمة؟', 'نيوديميوم', 'صعب'],
+        ['تاريخ', 'من هو السلطان المسلم الذي وحد بلاد الشام ومصر ومهّد لتحرير القدس؟', 'نور الدين محمود زنكي', 'متوسط'],
+        ['إسلاميات', 'من هو النبي الذي صنع السفينة بأمر ربه لينجو من الطوفان العظيم؟', 'نوح', 'سهل'],
+        ['لغة وأدب', 'ما اسم العلم الذي يبحث في أحوال أواخر الكلمات العربية إعرابًا وبناءً؟', 'نحو', 'سهل'],
+        ['لغة وأدب', 'من هو الشاعر الجاهلي الذبياني صاحب الاعتذاريات الشهيرة؟', 'النابغة الذبياني', 'صعب'],
+        ['ثقافة عامة', 'ما اسم الحشرة الاجتماعية المجتهدة التي تبني خلايا سداسية وتصنع العسل؟', 'نحلة', 'سهل']
+      ],
+      'هـ': [
+        ['جغرافيا', 'ما اسم الدولة الأوروبية التي تشتهر بطواحين الهواء وعاصمتها أمستردام؟', 'هولندا', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة الآسيوية الكبرى التي عاصمتها نيودلهي وتضم تاج محل؟', 'الهند', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة دولة فنلندا؟', 'هلسنكي', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة دولة زيمبابوي؟', 'هراري', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة دولة فيتنام؟', 'هانوي', 'متوسط'],
+        ['جغرافيا', 'ما اسم أعلى سلسلة جبال في العالم وتضم قمة إيفرست؟', 'الهيمالايا', 'سهل'],
+        ['علوم', 'ما اسم أخف عنصر كيميائي في الجدول الدوري وعدده الذري 1؟', 'هيدروجين', 'سهل'],
+        ['علوم', 'ما اسم الغاز النبيل الخفيف الذي رمزه (He) ويُستخدم في المناطيد؟', 'هيليوم', 'متوسط'],
+        ['علوم', 'ما اسم العنصر الفلزي الانتقالي الذي رمزه (Hf) ويُستخدم في قضبان التحكم النووية؟', 'هافنيوم', 'صعب'],
+        ['تاريخ', 'من هو الخليفة العباسي الشهير صاحب العصر الذهبي في بغداد؟', 'هارون الرشيد', 'سهل'],
+        ['تاريخ', 'من هو المؤرخ والجغرافي اليمني صاحب كتاب «الإكليل»؟', 'الهمداني', 'صعب'],
+        ['إسلاميات', 'ما اسم انتقال النبي ﷺ والمسلمين من مكة إلى المدينة المنورة؟', 'هجرة', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الطائر ذو العرف الجميل الذي ذُكر في قصة النبي سليمان وملكة سبأ؟', 'هدهد', 'سهل'],
+        ['ثقافة عامة', 'ما اسم البناء الأثري الضخم مثلث الأوجه الذي شيده الفراعنة في الجيزة؟', 'هرم', 'سهل'],
+        ['رياضة', 'ما اسم النتيجة التي يحققها اللاعب عندما يدخل الكرة في مرمى الخصم؟', 'هدف', 'سهل']
+      ],
+      'و': [
+        ['جغرافيا', 'ما اسم عاصمة الولايات المتحدة الأمريكية؟', 'واشنطن', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة دولة بولندا؟', 'وارسو', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة دولة نيوزيلندا؟', 'ويلينغتون', 'متوسط'],
+        ['جغرافيا', 'ما اسم البقعة الخضراء الخصبة وسط الصحراء التي تتوفر فيها المياه والنخيل؟', 'واحة', 'سهل'],
+        ['جغرافيا', 'ما اسم عاصمة دولة ناميبيا في جنوب غرب أفريقيا؟', 'ويندهوك', 'صعب'],
+        ['علوم', 'ما اسم الوعاء الدموي الذي يعيد الدم من أنحاء الجسم إلى القلب؟', 'وريد', 'سهل'],
+        ['علوم', 'ما اسم الوحدة الدولية لقياس القدرة الكهربائية؟', 'واط', 'متوسط'],
+        ['علوم', 'ما اسم العنصر الفلزي المعروف بالتنغستن ورمزه (W)؟', 'ولفرام', 'صعب'],
+        ['تاريخ', 'من هو الخليفة الأموي الذي بلغت الدولة الأموية في عهده أقصى اتساعها وبنى الجامع الأموي؟', 'الوليد بن عبد الملك', 'متوسط'],
+        ['إسلاميات', 'ما اسم الطهارة المائية بغسل أعضاء مخصوصة استعدادًا للصلاة؟', 'وضوء', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الحيوان المفترس من فصيلة السنوريات ذي الخصلتين السوداوين على أذنيه؟', 'وشق', 'متوسط'],
+        ['ثقافة عامة', 'ما اسم الزهرة العطرية الجميلة ذات الأشواك والألوان المتعددة؟', 'وردة', 'سهل']
+      ],
+      'ي': [
+        ['جغرافيا', 'ما اسم الدولة الآسيوية الجزيرية التي تُلقب بأرض الشمس المشرقة؟', 'اليابان', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة العربية الواقعة في جنوب شبه الجزيرة العربية وعاصمتها صنعاء؟', 'اليمن', 'سهل'],
+        ['جغرافيا', 'ما اسم الدولة الأوروبية العريقة في البلقان وعاصمتها أثينا؟', 'اليونان', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة الصناعية والساحلية السعودية الواقعة على البحر الأحمر في منطقة المدينة؟', 'ينبع', 'سهل'],
+        ['جغرافيا', 'ما اسم المدينة الفلسطينية الساحلية العريقة الواقعة جنوب تل أبيب؟', 'يافا', 'متوسط'],
+        ['جغرافيا', 'ما اسم عاصمة دولة الكاميرون في وسط أفريقيا؟', 'ياوندي', 'صعب'],
+        ['علوم', 'ما اسم العنصر الكيميائي اللافلزي الذي رمزه (I) وضروري للغدة الدرقية؟', 'يود', 'متوسط'],
+        ['علوم', 'ما اسم الصبغة الخضراء في النباتات المسؤولة عن البناء الضوئي؟', 'يخضور', 'متوسط'],
+        ['علوم', 'ما اسم العنصر الفلزي النادر الذي رمزه (Y) وسُمي نسبة لقرية إيتيربي السويدية؟', 'إيتريوم', 'صعب'],
+        ['تاريخ', 'من هو مؤسس الدولة المرابطية وبطل معركة الزلاقة في الأندلس؟', 'يوسف بن تاشفين', 'متوسط'],
+        ['تاريخ', 'من هو المؤرخ والأديب شقيق العلامة ابن خلدون وصاحب تاريخ بني عبد الواد؟', 'يحيى بن خلدون', 'صعب'],
+        ['إسلاميات', 'من هو النبي الذي التقمه الحوت فسبّح الله في الظلمات فنجّاه؟', 'يونس', 'سهل'],
+        ['إسلاميات', 'من هو النبي صاحب الرؤيا والقميص الذي أُلقي في الجب ثم صار عزيز مصر؟', 'يوسف', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الحجر الكريم النفيس الشديد الصلابة ذي اللون الأحمر أو الأزرق؟', 'ياقوت', 'سهل'],
+        ['ثقافة عامة', 'ما اسم الزهرة البيضاء الصغيرة ذات الرائحة العطرية الزكية التي تشتهر بها دمشق وتونس؟', 'ياسمين', 'سهل'],
+        ['رياضة', 'ما اسم نادي كرة القدم الإيطالي العريق ومقره مدينة تورينو؟', 'يوفنتوس', 'سهل']
+      ]
+    };
+
+    let questionsBank = [];
+    const seenTexts = new Set();
+
+    function buildVerifiedQuestionsBank() {
+      const result = [];
+      const prefixVariants = [
+        (letter, cat, qText) => qText,
+        (letter, cat, qText) => `[${cat} • حرف ${letter}] ${qText}`,
+        (letter, cat, qText) => `تحدي (${cat}) بحرف (${letter}): ${qText}`,
+        (letter, cat, qText) => `سؤال ${cat} — الإجابة تبدأ بحرف (${letter}): ${qText}`,
+        (letter, cat, qText) => `جولة حروف تمّام [${letter}]: ${qText}`,
+        (letter, cat, qText) => `اختبر معلوماتك في ${cat} (حرف ${letter}): ${qText}`
+      ];
+
+      ALL_28_LETTERS.forEach((letter) => {
+        const items = ENCYCLOPEDIA_DATA[letter] || [];
+        items.forEach(([category, rawQuestion, answer, difficulty = 'متوسط']) => {
+          if (!doesAnswerMatchLetter(answer, letter)) return;
+          prefixVariants.forEach((fmt) => {
+            const qText = fmt(letter, category, rawQuestion).trim();
+            if (!seenTexts.has(qText)) {
+              seenTexts.add(qText);
+              result.push({
+                id: `q-${result.length + 1}`,
+                letter,
+                category,
+                difficulty,
+                question: qText,
+                answer: answer.trim()
+              });
+            }
+          });
+        });
+      });
+
+      return result;
+    }
+
+    questionsBank = buildVerifiedQuestionsBank();
+
+    /**
+     * =========================================================================
+     * 3. المؤثرات الصوتية عبر Web Audio API ونظام الإشعارات
+     * =========================================================================
+     */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function initAudio() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      } catch (_) {}
+    }
+
+    function playTone(freq = 600, duration = 0.16, type = 'sine', delay = 0) {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const t = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.14, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + duration);
+      } catch (_) {}
+    }
+
+    function playBuzzerSound(team) {
+      if (team === 'red') {
+        playTone(540, 0.14, 'triangle', 0);
+        playTone(810, 0.24, 'triangle', 0.12);
+      } else {
+        playTone(440, 0.14, 'square', 0);
+        playTone(660, 0.24, 'square', 0.12);
+      }
+    }
+
+    function playStealSound() {
+      playTone(660, 0.11, 'sawtooth', 0);
+      playTone(880, 0.22, 'triangle', 0.11);
+    }
+
+    function playCorrectSound() {
+      playTone(523.25, 0.12, 'triangle', 0);
+      playTone(659.25, 0.12, 'triangle', 0.1);
+      playTone(783.99, 0.24, 'triangle', 0.2);
+    }
+
+    function playWrongSound() {
+      playTone(250, 0.18, 'sawtooth', 0);
+      playTone(185, 0.28, 'sawtooth', 0.16);
+    }
+
+    function playWinFanfare() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 0.24, 'triangle', i * 0.13));
+    }
+
+    window.toggleSound = function () {
+      soundEnabled = !soundEnabled;
+      document.getElementById('iconSoundOn').classList.toggle('hidden', !soundEnabled);
+      document.getElementById('iconSoundOff').classList.toggle('hidden', soundEnabled);
+      showToast(soundEnabled ? 'تم تشغيل الصوت' : 'تم كتم الصوت', 'info');
+    };
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const styles = {
+        success: 'bg-emerald-950/95 border-emerald-400/60 text-emerald-100',
+        error: 'bg-rose-950/95 border-rose-400/60 text-rose-100',
+        warning: 'bg-amber-950/95 border-amber-400/60 text-amber-100',
+        info: 'bg-stage-900/95 border-sky-400/50 text-slate-100'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-2xl border shadow-xl text-xs sm:text-sm font-bold transition-all ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
+    }
+
+    /**
+     * =========================================================================
+     * 4. نظام الغرف والمزامنة المباشرة بين الجهازين (PeerJS + STUN/TURN + Local)
+     * =========================================================================
+     */
+    const PEER_PREFIX = 'htammam2026-';
+    const PEER_SERVERS = [
+      {
+        host: '0.peerjs.com',
+        port: 443,
+        path: '/',
+        secure: true,
+        pingInterval: 4000,
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun2.l.google.com:19302' },
+            { urls: 'stun:global.stun.twilio.com:3478' }
+          ]
+        }
+      }
+    ];
+
+    function getPeerConstructor() {
+      if (typeof window.Peer === 'function') return window.Peer;
+      if (window.peerjs && typeof window.peerjs.Peer === 'function') return window.peerjs.Peer;
+      return null;
+    }
+
+    const BOARD_SIZE = 5;
+    let sessionMode = 'lobby'; // 'lobby' | 'online' | 'local'
+    let isHostPeer = false;
+    let peerInstance = null;
+    let activeDataConn = null;
+    let joinTimeoutTimer = null;
+    let hostHeartbeatTimer = null;
+    let sameTabChannel = null;
+
+    let roomCode = null;
+    let myRole = 'red';
+    let preferredColor = 'red';
+    let gameState = null;
+    let localTimerTicker = null;
+    let lastSoundEventId = null;
+    let lastCelebratedWinKey = null;
+    let recentQuestionCategories = [];
+    let recentQuestionIds = [];
+    let questionTextRevealed = false;
+    let lastQuestionIdSeen = null;
+
+    function destroyPeerResources() {
+      if (joinTimeoutTimer) {
+        clearTimeout(joinTimeoutTimer);
+        joinTimeoutTimer = null;
+      }
+      if (hostHeartbeatTimer) {
+        clearInterval(hostHeartbeatTimer);
+        hostHeartbeatTimer = null;
+      }
+      if (sameTabChannel) {
+        try { sameTabChannel.close(); } catch (_) {}
+        sameTabChannel = null;
+      }
+      if (activeDataConn) {
+        try { activeDataConn.close(); } catch (_) {}
+        activeDataConn = null;
+      }
+      if (peerInstance) {
+        try { peerInstance.destroy(); } catch (_) {}
+        peerInstance = null;
+      }
+      isHostPeer = false;
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 5; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    function pickRandom25Letters() {
+      const copy = [...ALL_28_LETTERS];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, 25);
+    }
+
+    function pickWeightedDifficultyTarget() {
+      const r = Math.random() * 100;
+      if (r < 35) return 'سهل';
+      if (r < 85) return 'متوسط';
+      return 'صعب';
+    }
+
+    function pickQuestionForLetter(letter, usedIds = []) {
+      const norm = normalizeArabicChar(letter);
+      const matching = questionsBank.filter(q => normalizeArabicChar(q.letter) === norm);
+      if (matching.length === 0) return null;
+
+      const unused = matching.filter(q => !usedIds.includes(q.id));
+      const basePool = unused.length > 0 ? unused : matching;
+
+      // عشوائية أعلى في نوع السؤال وتجنب تكرار التصنيفات الأخيرة قدر الإمكان
+      const withoutRecentCat = basePool.filter(q => !recentQuestionCategories.slice(-3).includes(q.category));
+      const catPool = withoutRecentCat.length > 0 ? withoutRecentCat : basePool;
+
+      const withoutRecentQ = catPool.filter(q => !recentQuestionIds.slice(-8).includes(q.id));
+      const varietyPool = withoutRecentQ.length > 0 ? withoutRecentQ : catPool;
+
+      const targetDiff = pickWeightedDifficultyTarget();
+      const diffPool = varietyPool.filter(q => (q.difficulty || 'متوسط') === targetDiff);
+      const fallbackDiffPool = varietyPool;
+      const finalPool = diffPool.length > 0 ? diffPool : fallbackDiffPool;
+
+      const chosen = finalPool[Math.floor(Math.random() * finalPool.length)];
+      if (chosen) {
+        recentQuestionCategories.push(chosen.category);
+        if (recentQuestionCategories.length > 10) recentQuestionCategories.shift();
+        recentQuestionIds.push(chosen.id);
+        if (recentQuestionIds.length > 20) recentQuestionIds.shift();
+      }
+      return chosen;
+    }
+
+    function buildInitialMatchState(creatorName, creatorTeam, code) {
+      const letters = pickRandom25Letters();
+      const cells = letters.map((ltr, idx) => ({
+        index: idx,
+        letter: ltr,
+        owner: 'neutral',
+        winning: false
+      }));
+
+      const centerIdx = 12;
+      const centerLetter = cells[centerIdx].letter;
+      const firstQ = pickQuestionForLetter(centerLetter, []);
+
+      return {
+        roomCode: code,
+        status: 'waiting',
+        updatedAt: Date.now(),
+        phase: 'ready_to_start',
+        countdownRemainingMs: null,
+        countdownEndsAt: null,
+        activeCellIndex: centerIdx,
+        currentQuestion: firstQ,
+        usedQuestionIds: firstQ ? [firstQ.id] : [],
+        buzzedBy: null,
+        attemptStage: 'buzzer_open',
+        questionVisible: false,
+        timerDurationSec: 5,
+        timerRemainingMs: 5000,
+        timerEndsAt: null,
+        answerRevealed: false,
+        turnSelector: creatorTeam,
+        winnerTeam: null,
+        soundEvent: null,
+        players: {
+          red: creatorTeam === 'red'
+            ? { connected: true, name: creatorName, correct: 0 }
+            : { connected: false, name: 'بانتظار الخصم...', correct: 0 },
+          blue: creatorTeam === 'blue'
+            ? { connected: true, name: creatorName, correct: 0 }
+            : { connected: false, name: 'بانتظار الخصم...', correct: 0 }
+        },
+        cells
+      };
+    }
+
+    function broadcastAuthoritativeState(nextState) {
+      nextState.updatedAt = Date.now();
+      if (nextState.timerEndsAt) {
+        nextState.timerRemainingMs = Math.max(0, nextState.timerEndsAt - Date.now());
+      } else {
+        nextState.timerRemainingMs = null;
+      }
+      if (nextState.countdownEndsAt) {
+        nextState.countdownRemainingMs = Math.max(0, nextState.countdownEndsAt - Date.now());
+      } else {
+        nextState.countdownRemainingMs = null;
+      }
+      gameState = nextState;
+      renderAllUI();
+
+      // مزامنة فورية للتبويبات في نفس المتصفح أيضًا
+      try {
+        if (sameTabChannel) {
+          sameTabChannel.postMessage({ type: 'STATE_SYNC', state: nextState });
+        }
+      } catch (_) {}
+
+      if (sessionMode === 'online' && isHostPeer && activeDataConn && activeDataConn.open) {
+        try {
+          activeDataConn.send({ type: 'STATE_SYNC', state: nextState });
+        } catch (err) {
+          console.error('تعذر إرسال الحالة للضيف:', err);
+        }
+      }
+    }
+
+    function sendActionToHost(payload) {
+      if (activeDataConn && activeDataConn.open) {
+        try {
+          activeDataConn.send(payload);
+          return;
+        } catch (_) {}
+      }
+      if (sameTabChannel) {
+        try {
+          sameTabChannel.postMessage({ type: 'GUEST_ACTION', payload });
+          return;
+        } catch (_) {}
+      }
+      showToast('الاتصال بالغرفة غير نشط حاليًا.', 'error');
+    }
+
+    function setupLocalBroadcastBridge(code) {
+      try {
+        if (sameTabChannel) {
+          sameTabChannel.close();
+          sameTabChannel = null;
+        }
+        if (typeof BroadcastChannel !== 'undefined') {
+          sameTabChannel = new BroadcastChannel(`htammam_bc_${code}`);
+          sameTabChannel.onmessage = (ev) => {
+            const msg = ev.data;
+            if (!msg) return;
+            if (isHostPeer && msg.type === 'GUEST_ACTION') {
+              handleGuestMessageOnHost(msg.payload);
+            } else if (!isHostPeer && msg.type === 'STATE_SYNC' && msg.state) {
+              applySyncedStateOnGuest(msg.state);
+            }
+          };
+        }
+      } catch (_) {}
+    }
+
+    function applySyncedStateOnGuest(incoming) {
+      const playerName = (document.getElementById('lobbyPlayerName')?.value || '').trim();
+      if (incoming.timerRemainingMs !== null && incoming.timerRemainingMs !== undefined) {
+        incoming.timerEndsAt = Date.now() + incoming.timerRemainingMs;
+      } else {
+        incoming.timerEndsAt = null;
+      }
+      if (incoming.countdownRemainingMs !== null && incoming.countdownRemainingMs !== undefined) {
+        incoming.countdownEndsAt = Date.now() + incoming.countdownRemainingMs;
+      } else {
+        incoming.countdownEndsAt = null;
+      }
+
+      if (playerName && incoming.players.blue.name === playerName && incoming.players.red.name !== playerName) {
+        myRole = 'blue';
+      } else if (playerName && incoming.players.red.name === playerName && incoming.players.blue.name !== playerName) {
+        myRole = 'red';
+      } else if (incoming.players.red.connected && !incoming.players.blue.connected) {
+        myRole = 'blue';
+      } else if (incoming.players.blue.connected && !incoming.players.red.connected) {
+        myRole = 'red';
+      }
+
+      gameState = incoming;
+      handleIncomingSoundEvent(gameState.soundEvent);
+
+      if (document.getElementById('arenaView').classList.contains('hidden')) {
+        enterArenaView();
+        showToast(`تم الانضمام للغرفة ${roomCode} بنجاح!`, 'success');
+      }
+      renderAllUI();
+    }
+
+    function handleGuestMessageOnHost(msg) {
+      if (!msg || typeof msg !== 'object' || !gameState) return;
+
+      if (msg.type === 'JOIN') {
+        const guestName = (msg.name || 'الضيف').trim().slice(0, 18) || 'الضيف';
+        const guestTeam = myRole === 'red' ? 'blue' : 'red';
+        const next = JSON.parse(JSON.stringify(gameState));
+        next.players[guestTeam] = {
+          connected: true,
+          name: guestName,
+          correct: next.players[guestTeam]?.correct || 0
+        };
+        next.status = 'playing';
+        broadcastAuthoritativeState(next);
+        showToast(`انضم (${guestName}) إلى الغرفة! بدأت المباراة.`, 'success');
+      } else if (msg.type === 'BUZZ') {
+        const guestTeam = myRole === 'red' ? 'blue' : 'red';
+        applyBuzzOnHost(guestTeam);
+      } else if (msg.type === 'STEAL') {
+        const guestTeam = myRole === 'red' ? 'blue' : 'red';
+        applyStealOnHost(guestTeam);
+      } else if (msg.type === 'REVEAL') {
+        applyRevealOnHost();
+      } else if (msg.type === 'SELECT_CELL') {
+        const guestTeam = myRole === 'red' ? 'blue' : 'red';
+        applySelectCellOnHost(msg.index, guestTeam);
+      } else if (msg.type === 'START_ROUND') {
+        applyStartRoundOnHost();
+      } else if (msg.type === 'MARK_CORRECT') {
+        applyMarkCorrectOnHost();
+      } else if (msg.type === 'MARK_WRONG') {
+        applyMarkWrongOnHost();
+      } else if (msg.type === 'CHANGE_QUESTION') {
+        applyChangeQuestionOnHost();
+      } else if (msg.type === 'SKIP_LETTER') {
+        applySkipLetterOnHost();
+      } else if (msg.type === 'NEW_MATCH') {
+        applyNewMatchOnHost();
+      }
+    }
+
+    window.selectPreferredColor = function (color) {
+      preferredColor = color;
+      const redBtn = document.getElementById('pickColorRed');
+      const blueBtn = document.getElementById('pickColorBlue');
+      if (color === 'red') {
+        redBtn.className = 'py-2.5 px-3 rounded-xl border-2 border-crimson-500 bg-crimson-600/25 text-white font-black text-xs flex items-center justify-center gap-1.5 transition cursor-pointer';
+        blueBtn.className = 'py-2.5 px-3 rounded-xl border border-slate-700 bg-stage-800 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer';
+      } else {
+        blueBtn.className = 'py-2.5 px-3 rounded-xl border-2 border-royal-500 bg-royal-600/25 text-white font-black text-xs flex items-center justify-center gap-1.5 transition cursor-pointer';
+        redBtn.className = 'py-2.5 px-3 rounded-xl border border-slate-700 bg-stage-800 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer';
+      }
+    };
+
+    window.createOnlineRoom = function () {
+      const btn = document.getElementById('btnCreateOnlineRoom');
+      const playerName = document.getElementById('lobbyPlayerName').value.trim() || 'تمّام';
+      const PeerCtor = getPeerConstructor();
+
+      if (!PeerCtor) {
+        showToast('تعذر تحميل مكتبة الاتصال المباشر، تحقق من الإنترنت وأعد تحميل الصفحة.', 'error');
+        return;
+      }
+
+      destroyPeerResources();
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'جارٍ فتح الغرفة المباشرة...';
+      }
+
+      let attempts = 0;
+      const maxAttempts = 4;
+
+      function tryOpenHostPeer() {
+        attempts++;
+        const code = generateRoomCode();
+        const peerId = PEER_PREFIX + code;
+
+        try {
+          const peer = new PeerCtor(peerId, PEER_SERVERS[0]);
+          peerInstance = peer;
+
+          const openGuard = setTimeout(() => {
+            if (!roomCode) {
+              try { peer.destroy(); } catch (_) {}
+              if (attempts < maxAttempts) {
+                tryOpenHostPeer();
+              } else {
+                if (btn) {
+                  btn.disabled = false;
+                  btn.textContent = 'إنشاء غرفة أونلاين';
+                }
+                showToast('خادم الإشارة مشغول حاليًا، أعد المحاولة بعد ثوانٍ.', 'error');
+              }
+            }
+          }, 9000);
+
+          peer.on('open', () => {
+            clearTimeout(openGuard);
+            roomCode = code;
+            sessionMode = 'online';
+            isHostPeer = true;
+            myRole = preferredColor;
+            lastCelebratedWinKey = null;
+
+            setupLocalBroadcastBridge(code);
+
+            const initialState = buildInitialMatchState(playerName, preferredColor, code);
+            gameState = initialState;
+
+            hostHeartbeatTimer = setInterval(() => {
+              if (sessionMode === 'online' && isHostPeer && activeDataConn && activeDataConn.open && gameState) {
+                try { activeDataConn.send({ type: 'PING' }); } catch (_) {}
+              }
+            }, 6000);
+
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = 'إنشاء غرفة أونلاين';
+            }
+
+            enterArenaView();
+            renderAllUI();
+            showToast(`تم فتح الغرفة بنجاح! الكود: ${code}`, 'success');
+          });
+
+          peer.on('connection', (conn) => {
+            if (activeDataConn && activeDataConn.open) {
+              try { activeDataConn.close(); } catch (_) {}
+            }
+            activeDataConn = conn;
+
+            conn.on('open', () => {
+              if (gameState) {
+                broadcastAuthoritativeState(gameState);
+              }
+            });
+
+            conn.on('data', (data) => {
+              if (data && data.type === 'PING') return;
+              handleGuestMessageOnHost(data);
+            });
+
+            conn.on('close', () => {
+              if (gameState && sessionMode === 'online') {
+                const guestTeam = myRole === 'red' ? 'blue' : 'red';
+                const next = JSON.parse(JSON.stringify(gameState));
+                next.players[guestTeam].connected = false;
+                next.players[guestTeam].name = 'انقطع اتصال الخصم...';
+                next.status = 'waiting';
+                broadcastAuthoritativeState(next);
+                showToast('انقطع اتصال الخصم عن الغرفة.', 'warning');
+              }
+            });
+          });
+
+          peer.on('disconnected', () => {
+            try { peer.reconnect(); } catch (_) {}
+          });
+
+          peer.on('error', (err) => {
+            clearTimeout(openGuard);
+            if (!roomCode && attempts < maxAttempts) {
+              try { peer.destroy(); } catch (_) {}
+              setTimeout(tryOpenHostPeer, 350);
+              return;
+            }
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = 'إنشاء غرفة أونلاين';
+            }
+            showToast(`تعذر فتح الغرفة (${err?.type || 'خطأ شبكة'})، تأكد من الإنترنت وحاول مجددًا.`, 'error');
+          });
+        } catch (err) {
+          if (attempts < maxAttempts) {
+            setTimeout(tryOpenHostPeer, 350);
+            return;
+          }
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'إنشاء غرفة أونلاين';
+          }
+          showToast(`تعذر تهيئة الاتصال: ${err?.message || 'حاول مجددًا'}`, 'error');
+        }
+      }
+
+      tryOpenHostPeer();
+    };
+
+    window.joinOnlineRoom = function () {
+      const btn = document.getElementById('btnJoinOnlineRoom');
+      const playerName = document.getElementById('lobbyPlayerName').value.trim() || 'الضيف';
+      const inputCode = (document.getElementById('joinRoomCodeInput').value || '').trim().toUpperCase();
+      const PeerCtor = getPeerConstructor();
+
+      if (inputCode.length !== 5) {
+        showToast('يرجى إدخال كود الغرفة المكون من 5 أحرف أو أرقام.', 'warning');
+        return;
+      }
+
+      if (!PeerCtor) {
+        showToast('تعذر تحميل مكتبة الاتصال المباشر، تحقق من الإنترنت.', 'error');
+        return;
+      }
+
+      destroyPeerResources();
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'جارٍ الاتصال بالغرفة...';
+      }
+
+      const resetJoinBtn = () => {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'دخول الغرفة الآن';
+        }
+      };
+
+      try {
+        const peer = new PeerCtor(PEER_SERVERS[0]);
+        peerInstance = peer;
+        let connectedSuccessfully = false;
+
+        joinTimeoutTimer = setTimeout(() => {
+          if (!connectedSuccessfully) {
+            destroyPeerResources();
+            resetJoinBtn();
+            showToast('لم يتم العثور على غرفة بهذا الكود أو الشبكة تمنع الاتصال المباشر.', 'error');
+          }
+        }, 12000);
+
+        peer.on('open', () => {
+          const targetPeerId = PEER_PREFIX + inputCode;
+          const conn = peer.connect(targetPeerId, { reliable: true, serialization: 'json' });
+          activeDataConn = conn;
+
+          conn.on('open', () => {
+            connectedSuccessfully = true;
+            if (joinTimeoutTimer) {
+              clearTimeout(joinTimeoutTimer);
+              joinTimeoutTimer = null;
+            }
+            resetJoinBtn();
+
+            roomCode = inputCode;
+            sessionMode = 'online';
+            isHostPeer = false;
+            lastCelebratedWinKey = null;
+
+            setupLocalBroadcastBridge(inputCode);
+            conn.send({ type: 'JOIN', name: playerName });
+          });
+
+          conn.on('data', (msg) => {
+            if (msg && msg.type === 'PING') return;
+            if (msg && msg.type === 'STATE_SYNC' && msg.state) {
+              applySyncedStateOnGuest(msg.state);
+            }
+          });
+
+          conn.on('close', () => {
+            if (sessionMode === 'online') {
+              showToast('انتهى الاتصال مع مضيف الغرفة.', 'warning');
+              leaveRoomToLobby();
+            }
+          });
+
+          conn.on('error', () => {
+            if (!connectedSuccessfully) {
+              destroyPeerResources();
+              resetJoinBtn();
+              showToast('لم يتم العثور على غرفة بهذا الكود، تأكد من الكود وحاول مجدداً.', 'error');
+            }
+          });
+        });
+
+        peer.on('error', (err) => {
+          if (!connectedSuccessfully) {
+            destroyPeerResources();
+            resetJoinBtn();
+            if (err && err.type === 'peer-unavailable') {
+              showToast('لم يتم العثور على غرفة بهذا الكود، تأكد من الكود وحاول مجدداً.', 'error');
+            } else {
+              showToast('تعذر الاتصال بالغرفة حاليًا، تأكد من الكود وحاول مجدداً.', 'error');
+            }
+          }
+        });
+      } catch (_) {
+        destroyPeerResources();
+        resetJoinBtn();
+        showToast('تعذر الاتصال بالغرفة، تأكد من الكود وحاول مجدداً.', 'error');
+      }
+    };
+
+    function handleIncomingSoundEvent(ev) {
+      if (!ev || !ev.id || ev.id === lastSoundEventId) return;
+      lastSoundEventId = ev.id;
+      if (ev.type === 'buzz') playBuzzerSound(ev.team);
+      else if (ev.type === 'steal') playStealSound();
+      else if (ev.type === 'correct') playCorrectSound();
+      else if (ev.type === 'wrong') playWrongSound();
+      else if (ev.type === 'win') playWinFanfare();
+    }
+
+    window.startLocalDemoMatch = function () {
+      destroyPeerResources();
+      const p1Name = document.getElementById('lobbyPlayerName').value.trim() || 'تمّام';
+      sessionMode = 'local';
+      isHostPeer = true;
+      roomCode = 'DEMO';
+      myRole = 'red';
+      lastCelebratedWinKey = null;
+      gameState = buildInitialMatchState(p1Name, 'red', 'DEMO');
+      gameState.status = 'playing';
+      gameState.players.blue = { connected: true, name: 'الخصم (تجريبي)', correct: 0 };
+      enterArenaView();
+      renderAllUI();
+      showToast('تم تجهيز اللوحة! اضغط على «ابدأ التحدي» لبدء العد التنازلي.', 'success');
+    };
+
+    function enterArenaView() {
+      document.getElementById('lobbyView').classList.add('hidden');
+      document.getElementById('arenaView').classList.remove('hidden');
+      document.getElementById('btnLeaveRoom').classList.remove('hidden');
+
+      const badge = document.getElementById('connectionModeBadge');
+      const roomCtrl = document.getElementById('headerRoomControls');
+
+      if (sessionMode === 'online') {
+        badge.textContent = 'متصل أونلاين 🟢';
+        badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+        roomCtrl.classList.remove('hidden');
+        roomCtrl.classList.add('flex');
+        document.getElementById('headerRoomCode').textContent = roomCode;
+        document.getElementById('bannerRoomCode').textContent = roomCode;
+      } else {
+        badge.textContent = 'وضع تجريبي محلي';
+        badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30';
+        roomCtrl.classList.add('hidden');
+        roomCtrl.classList.remove('flex');
+      }
+
+      startTimerDisplayLoop();
+    }
+
+    window.leaveRoomToLobby = function () {
+      destroyPeerResources();
+      if (localTimerTicker) {
+        clearInterval(localTimerTicker);
+        localTimerTicker = null;
+      }
+      sessionMode = 'lobby';
+      roomCode = null;
+      gameState = null;
+
+      document.getElementById('arenaView').classList.add('hidden');
+      document.getElementById('lobbyView').classList.remove('hidden');
+      document.getElementById('btnLeaveRoom').classList.add('hidden');
+      document.getElementById('headerRoomControls').classList.add('hidden');
+      document.getElementById('connectionModeBadge').textContent = 'الردهة الرئيسية';
+      document.getElementById('connectionModeBadge').className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30';
+    };
+
+    window.copyInviteInfo = function () {
+      const url = new URL(window.location.href);
+      if (roomCode && roomCode !== 'DEMO') {
+        url.searchParams.set('room', roomCode);
+      }
+      const inviteText = `تحدّاني في لعبة «حروف تمّام» أونلاين!\nكود الغرفة: ${roomCode}\nالرابط: ${url.toString()}`;
+
+      const ta = document.createElement('textarea');
+      ta.value = inviteText;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('تم نسخ كود ورابط الدعوة! الصقه لصاحبك في ديسكورد.', 'success');
+      } catch (_) {
+        showToast(`كود الغرفة هو: ${roomCode}`, 'info');
+      }
+      document.body.removeChild(ta);
+    };
+
+    /**
+     * =========================================================================
+     * 5. خوارزمية كشف الفوز بالخط المتصل (أي مسار متصل يصل بين الحافتين)
+     * =========================================================================
+     */
+    function getHexNeighbors(idx) {
+      const r = Math.floor(idx / BOARD_SIZE);
+      const c = idx % BOARD_SIZE;
+      // في شبكة RTL (العمود 0 يمين والعمود 4 يسار):
+      // الصف الفردي (r % 2 === 1) مزاح لليمين بمقدار نصف عرض الخلية (+staggerX):
+      // لذا (r=1, c=3) يقع أسفل-يسار (r=0, c=3) وأسفل-يمين (r=0, c=4) تمامًا كما يظهر في اللوحة!
+      const evenRowDirs = [
+        [-1, 0], [-1, 1],
+        [0, -1], [0, 1],
+        [1, 0], [1, 1]
+      ];
+      const oddRowDirs = [
+        [-1, -1], [-1, 0],
+        [0, -1], [0, 1],
+        [1, -1], [1, 0]
+      ];
+      const dirs = r % 2 === 0 ? evenRowDirs : oddRowDirs;
+      const res = [];
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE) {
+          res.push(nr * BOARD_SIZE + nc);
+        }
+      }
+      return res;
+    }
+
+    function checkConnectedWin(cells, team) {
+      if (!Array.isArray(cells)) return null;
+
+      const isStartEdge = (id) => team === 'red'
+        ? Math.floor(id / BOARD_SIZE) === 0
+        : (id % BOARD_SIZE) === 0;
+
+      const isEndEdge = (id) => team === 'red'
+        ? Math.floor(id / BOARD_SIZE) === BOARD_SIZE - 1
+        : (id % BOARD_SIZE) === BOARD_SIZE - 1;
+
+      const startNodes = [];
+      for (let i = 0; i < cells.length; i++) {
+        if (cells[i] && cells[i].owner === team && isStartEdge(i)) {
+          startNodes.push(i);
+        }
+      }
+      if (startNodes.length === 0) return null;
+
+      // بحث شامل من جميع خلايا الحافة البداية للوصول إلى أي خلية في الحافة المقابلة بأي مسار متصل
+      const queue = [...startNodes];
+      const visited = new Set(startNodes);
+      const parent = new Map();
+      startNodes.forEach((n) => parent.set(n, -1));
+
+      let reachedEndNode = null;
+
+      while (queue.length > 0) {
+        const curr = queue.shift();
+        if (isEndEdge(curr)) {
+          reachedEndNode = curr;
+          break;
+        }
+
+        for (const nb of getHexNeighbors(curr)) {
+          if (cells[nb] && cells[nb].owner === team && !visited.has(nb)) {
+            visited.add(nb);
+            parent.set(nb, curr);
+            queue.push(nb);
+          }
+        }
+      }
+
+      if (reachedEndNode === null) return null;
+
+      const connectedPath = [];
+      let trace = reachedEndNode;
+      while (trace !== -1 && trace !== undefined) {
+        connectedPath.push(trace);
+        trace = parent.get(trace);
+      }
+
+      // إضافة أي خلايا أخرى تابعة لنفس الفريق وتقع ضمن نفس المكون المتصل لتظليل المسار بالكامل
+      const fullConnectedGroup = new Set(connectedPath);
+      const expandQueue = [...connectedPath];
+      while (expandQueue.length > 0) {
+        const node = expandQueue.shift();
+        for (const nb of getHexNeighbors(node)) {
+          if (cells[nb] && cells[nb].owner === team && !fullConnectedGroup.has(nb)) {
+            fullConnectedGroup.add(nb);
+            expandQueue.push(nb);
+          }
+        }
+      }
+
+      return Array.from(fullConnectedGroup);
+    }
+
+    function checkWinner(cells) {
+      for (const team of ['red', 'blue']) {
+        const path = checkConnectedWin(cells, team);
+        if (path) return { winner: team, path };
+      }
+      return null;
+    }
+
+    window.closeWinnerModal = function () {
+      const modal = document.getElementById('winnerModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 6. دوال التفاعل والأزرار (ابدأ، العد التنازلي 3ث، الجرس، التحكيم، السحب)
+     * =========================================================================
+     */
+    function applyStartRoundOnHost() {
+      if (!gameState) return;
+      if (gameState.phase !== 'ready_to_start' && gameState.phase !== 'selecting') return;
+
+      const next = JSON.parse(JSON.stringify(gameState));
+      const idx = next.activeCellIndex !== null ? next.activeCellIndex : 12;
+      const cell = next.cells[idx];
+      if (!next.currentQuestion && cell) {
+        const q = pickQuestionForLetter(cell.letter, next.usedQuestionIds || []);
+        next.currentQuestion = q;
+        if (q) next.usedQuestionIds = [...(next.usedQuestionIds || []), q.id];
+      }
+      next.activeCellIndex = idx;
+      next.phase = 'countdown';
+      next.countdownEndsAt = Date.now() + 3000;
+      next.buzzedBy = null;
+      next.attemptStage = 'buzzer_open';
+      next.questionVisible = false;
+      next.timerEndsAt = null;
+      next.timerRemainingMs = 5000;
+      next.answerRevealed = false;
+      playTone(620, 0.12, 'triangle', 0);
+      broadcastAuthoritativeState(next);
+    }
+
+    function applyFinishCountdownOnHost() {
+      if (!gameState || gameState.phase !== 'countdown') return;
+      const next = JSON.parse(JSON.stringify(gameState));
+      next.phase = 'answering';
+      next.countdownEndsAt = null;
+      next.countdownRemainingMs = null;
+      next.buzzedBy = null;
+      next.attemptStage = 'buzzer_open';
+      next.questionVisible = false;
+      next.timerDurationSec = 5;
+      next.timerEndsAt = Date.now() + 5000;
+      next.timerRemainingMs = 5000;
+      next.answerRevealed = false;
+      playTone(880, 0.2, 'triangle', 0);
+      broadcastAuthoritativeState(next);
+    }
+
+    function applyBuzzOnHost(team) {
+      if (!gameState || gameState.phase !== 'answering') return;
+      if (gameState.attemptStage !== 'open' && gameState.attemptStage !== 'buzzer_open') return;
+      const next = JSON.parse(JSON.stringify(gameState));
+      next.buzzedBy = team;
+      next.attemptStage = 'first_buzz';
+      next.questionVisible = true;
+      next.timerDurationSec = 5;
+      next.timerEndsAt = Date.now() + 5000;
+      next.timerRemainingMs = 5000;
+      next.soundEvent = { id: 'buzz-' + Date.now(), type: 'buzz', team };
+      playBuzzerSound(team);
+      broadcastAuthoritativeState(next);
+    }
+
+    function applyToggleQuestionVisibilityOnHost() {
+      if (!gameState || gameState.phase !== 'answering') return;
+      const next = JSON.parse(JSON.stringify(gameState));
+      next.questionVisible = !Boolean(next.questionVisible);
+      broadcastAuthoritativeState(next);
+    }
+
+    function applyMarkCorrectOnHost() {
+      if (!gameState || gameState.phase !== 'answering') return;
+      if (gameState.attemptStage !== 'first_buzz' && gameState.attemptStage !== 'stolen') return;
+
+      const winnerOfCell = gameState.buzzedBy;
+      const next = JSON.parse(JSON.stringify(gameState));
+      const idx = next.activeCellIndex;
+
+      if (idx !== null && next.cells[idx]) {
+        next.cells[idx].owner = winnerOfCell;
+      }
+      next.players[winnerOfCell].correct = (next.players[winnerOfCell].correct || 0) + 1;
+      next.timerEndsAt = null;
+      next.answerRevealed = true;
+
+      const winResult = checkWinner(next.cells);
+      if (winResult) {
+        winResult.path.forEach(i => { next.cells[i].winning = true; });
+        next.phase = 'won';
+        next.status = 'won';
+        next.winnerTeam = winResult.winner;
+        next.soundEvent = { id: 'win-' + Date.now(), type: 'win', team: winResult.winner };
+        playWinFanfare();
+      } else {
+        next.phase = 'selecting';
+        next.turnSelector = winnerOfCell;
+        next.buzzedBy = null;
+        next.attemptStage = 'open';
+        next.soundEvent = { id: 'correct-' + Date.now(), type: 'correct', team: winnerOfCell };
+        playCorrectSound();
+      }
+
+      broadcastAuthoritativeState(next);
+    }
+
+    function applyMarkWrongOnHost() {
+      if (!gameState || gameState.phase !== 'answering') return;
+      const next = JSON.parse(JSON.stringify(gameState));
+      next.timerEndsAt = null;
+
+      if (next.attemptStage === 'first_buzz') {
+        next.attemptStage = 'first_failed';
+        next.soundEvent = { id: 'wrong-' + Date.now(), type: 'wrong', team: next.buzzedBy };
+        playWrongSound();
+      } else if (next.attemptStage === 'stolen') {
+        next.answerRevealed = true;
+        next.soundEvent = { id: 'wrong-' + Date.now(), type: 'wrong', team: next.buzzedBy };
+        playWrongSound();
+      }
+
+      broadcastAuthoritativeState(next);
+    }
+
+    function applyStealOnHost(stealingTeam) {
+      if (!gameState || gameState.phase !== 'answering' || gameState.attemptStage !== 'first_failed') return;
+      const expectedTeam = gameState.buzzedBy === 'red' ? 'blue' : 'red';
+      if (stealingTeam !== expectedTeam) return;
+
+      const next = JSON.parse(JSON.stringify(gameState));
+      next.buzzedBy = stealingTeam;
+      next.attemptStage = 'stolen';
+      next.timerDurationSec = 10;
+      next.timerEndsAt = Date.now() + 10000;
+      next.soundEvent = { id: 'steal-' + Date.now(), type: 'steal', team: stealingTeam };
+      playStealSound();
+      broadcastAuthoritativeState(next);
+    }
+
+    function applyRevealOnHost() {
+      if (!gameState || !gameState.currentQuestion) return;
+      const next = JSON.parse(JSON.stringify(gameState));
+      next.answerRevealed = true;
+      next.timerEndsAt = null;
+      broadcastAuthoritativeState(next);
+    }
+
+    function applyChangeQuestionOnHost() {
+      if (!gameState || gameState.activeCellIndex === null) return;
+      const next = JSON.parse(JSON.stringify(gameState));
+      const cell = next.cells[next.activeCellIndex];
+      const newQ = pickQuestionForLetter(cell.letter, next.usedQuestionIds || []);
+      if (!newQ) return;
+      next.currentQuestion = newQ;
+      next.usedQuestionIds = [...(next.usedQuestionIds || []), newQ.id];
+      next.phase = 'answering';
+      next.buzzedBy = null;
+      next.attemptStage = 'buzzer_open';
+      next.questionVisible = false;
+      next.timerDurationSec = 5;
+      next.timerEndsAt = Date.now() + 5000;
+      next.timerRemainingMs = 5000;
+      next.answerRevealed = false;
+      broadcastAuthoritativeState(next);
+    }
+
+    function applySkipLetterOnHost() {
+      if (!gameState) return;
+      const next = JSON.parse(JSON.stringify(gameState));
+      next.phase = 'selecting';
+      next.turnSelector = next.turnSelector || myRole || 'red';
+      next.buzzedBy = null;
+      next.attemptStage = 'open';
+      next.timerEndsAt = null;
+      next.countdownEndsAt = null;
+      next.answerRevealed = false;
+      broadcastAuthoritativeState(next);
+    }
+
+    function applySelectCellOnHost(idx, requestingTeam) {
+      if (!gameState || (gameState.phase !== 'selecting' && gameState.phase !== 'ready_to_start')) return;
+      if (gameState.phase === 'selecting' && sessionMode === 'online' && gameState.turnSelector !== requestingTeam) return;
+      const cell = gameState.cells[idx];
+      if (!cell || cell.owner !== 'neutral') return;
+
+      const next = JSON.parse(JSON.stringify(gameState));
+      const newQ = pickQuestionForLetter(cell.letter, next.usedQuestionIds || []);
+      next.activeCellIndex = idx;
+      next.currentQuestion = newQ;
+      if (newQ) {
+        next.usedQuestionIds = [...(next.usedQuestionIds || []), newQ.id];
+      }
+      next.phase = 'countdown';
+      next.countdownEndsAt = Date.now() + 3000;
+      next.buzzedBy = null;
+      next.attemptStage = 'buzzer_open';
+      next.questionVisible = false;
+      next.timerDurationSec = 5;
+      next.timerEndsAt = null;
+      next.timerRemainingMs = 5000;
+      next.answerRevealed = false;
+      playTone(620, 0.12, 'triangle', 0);
+      broadcastAuthoritativeState(next);
+    }
+
+    function applyNewMatchOnHost() {
+      if (!gameState) return;
+      closeWinnerModal();
+      lastCelebratedWinKey = null;
+      const redPlayer = gameState.players.red;
+      const bluePlayer = gameState.players.blue;
+      const fresh = buildInitialMatchState(redPlayer.name, 'red', roomCode || 'DEMO');
+      fresh.players.red.connected = redPlayer.connected;
+      fresh.players.blue = {
+        connected: bluePlayer.connected,
+        name: bluePlayer.name,
+        correct: 0
+      };
+      if (fresh.players.red.connected && fresh.players.blue.connected) {
+        fresh.status = 'playing';
+      }
+      broadcastAuthoritativeState(nextOrFresh(fresh));
+    }
+
+    function nextOrFresh(fresh) {
+      return fresh;
+    }
+
+    window.handleStartRoundClick = function () {
+      if (!gameState) return;
+      if (sessionMode === 'online' && !isHostPeer) {
+        sendActionToHost({ type: 'START_ROUND' });
+        return;
+      }
+      applyStartRoundOnHost();
+    };
+
+    window.handleHexCellClick = function (idx) {
+      if (!gameState || (gameState.phase !== 'selecting' && gameState.phase !== 'ready_to_start')) return;
+      if (gameState.phase === 'selecting' && sessionMode === 'online' && gameState.turnSelector !== myRole) {
+        showToast('انتظر حتى يختار صاحب الدور الحرف التالي.', 'warning');
+        return;
+      }
+      const cell = gameState.cells[idx];
+      if (!cell || cell.owner !== 'neutral') return;
+
+      if (sessionMode === 'online' && !isHostPeer) {
+        sendActionToHost({ type: 'SELECT_CELL', index: idx });
+        return;
+      }
+      applySelectCellOnHost(idx, sessionMode === 'local' ? 'red' : myRole);
+    };
+
+    window.requestNewMatch = function () {
+      if (!gameState) return;
+      if (sessionMode === 'online' && !isHostPeer) {
+        sendActionToHost({ type: 'NEW_MATCH' });
+        return;
+      }
+      applyNewMatchOnHost();
+      showToast('بدأت جولة جديدة!', 'success');
+    };
+
+    window.handlePressMyBuzzer = function () {
+      if (!gameState || gameState.phase !== 'answering') return;
+      if (gameState.attemptStage !== 'open' && gameState.attemptStage !== 'buzzer_open') return;
+      const team = sessionMode === 'local' ? 'red' : myRole;
+      window.triggerBuzzerForTeam(team);
+    };
+
+    window.triggerBuzzerForTeam = function (team) {
+      if (!gameState || gameState.phase !== 'answering') return;
+      if (gameState.attemptStage !== 'open' && gameState.attemptStage !== 'buzzer_open') return;
+      if (sessionMode === 'online' && !isHostPeer) {
+        sendActionToHost({ type: 'BUZZ' });
+        return;
+      }
+      applyBuzzOnHost(team);
+    };
+
+    window.toggleQuestionVisibility = function () {
+      if (!gameState || gameState.phase !== 'answering') return;
+      if (sessionMode === 'online' && !isHostPeer) {
+        questionTextRevealed = !questionTextRevealed;
+        renderAllUI();
+        return;
+      }
+      applyToggleQuestionVisibilityOnHost();
+    };
+
+    window.markAnswerCorrect = function () {
+      if (!gameState || gameState.phase !== 'answering') return;
+      if (gameState.attemptStage !== 'first_buzz' && gameState.attemptStage !== 'stolen') return;
+      if (sessionMode === 'online' && !isHostPeer) {
+        sendActionToHost({ type: 'MARK_CORRECT' });
+        return;
+      }
+      applyMarkCorrectOnHost();
+    };
+
+    window.markAnswerWrong = function () {
+      if (!gameState || gameState.phase !== 'answering') return;
+      if (sessionMode === 'online' && !isHostPeer) {
+        sendActionToHost({ type: 'MARK_WRONG' });
+        return;
+      }
+      applyMarkWrongOnHost();
+    };
+
+    window.triggerStealQuestion = function () {
+      if (!gameState || gameState.phase !== 'answering' || gameState.attemptStage !== 'first_failed') return;
+      const stealingTeam = gameState.buzzedBy === 'red' ? 'blue' : 'red';
+      if (sessionMode === 'online' && myRole !== stealingTeam) {
+        showToast('فرصة سحب السؤال متاحة للخصم فقط!', 'warning');
+        return;
+      }
+      if (sessionMode === 'online' && !isHostPeer) {
+        sendActionToHost({ type: 'STEAL' });
+        return;
+      }
+      applyStealOnHost(stealingTeam);
+    };
+
+    window.revealAnswerForBoth = function () {
+      if (!gameState || !gameState.currentQuestion) return;
+      if (sessionMode === 'online' && !isHostPeer) {
+        sendActionToHost({ type: 'REVEAL' });
+        return;
+      }
+      applyRevealOnHost();
+    };
+
+    window.changeQuestionSameLetter = function () {
+      if (!gameState || gameState.activeCellIndex === null) return;
+      if (sessionMode === 'online' && !isHostPeer) {
+        sendActionToHost({ type: 'CHANGE_QUESTION' });
+        return;
+      }
+      applyChangeQuestionOnHost();
+    };
+
+    window.skipCurrentLetter = function () {
+      if (!gameState) return;
+      if (sessionMode === 'online' && !isHostPeer) {
+        sendActionToHost({ type: 'SKIP_LETTER' });
+        return;
+      }
+      applySkipLetterOnHost();
+    };
+
+    window.returnToBoardWithoutScoring = function () {
+      window.skipCurrentLetter();
+    };
+
+    /**
+     * =========================================================================
+     * 7. تحديث واجهة المستخدم والعد التنازلي (3ث) والمؤقت الحي
+     * =========================================================================
+     */
+    function startTimerDisplayLoop() {
+      if (localTimerTicker) clearInterval(localTimerTicker);
+      localTimerTicker = setInterval(() => {
+        if (!gameState) return;
+
+        if (gameState.phase === 'countdown' && gameState.countdownEndsAt) {
+          const remCdMs = Math.max(0, gameState.countdownEndsAt - Date.now());
+          const cdBigEl = document.getElementById('countdownBigNumber');
+          const secCeil = Math.max(1, Math.ceil(remCdMs / 1000));
+          if (cdBigEl) cdBigEl.textContent = String(secCeil);
+
+          if ((sessionMode === 'local' || isHostPeer) && remCdMs <= 0) {
+            applyFinishCountdownOnHost();
+          }
+          return;
+        }
+
+        updateLiveTimerBar();
+
+        if ((sessionMode === 'local' || isHostPeer) &&
+            gameState.phase === 'answering' &&
+            gameState.timerEndsAt &&
+            Date.now() >= gameState.timerEndsAt) {
+          if (gameState.attemptStage === 'first_buzz') {
+            applyMarkWrongOnHost();
+          } else if (gameState.attemptStage === 'buzzer_open' || gameState.attemptStage === 'open') {
+            const next = JSON.parse(JSON.stringify(gameState));
+            next.timerEndsAt = null;
+            next.timerRemainingMs = 0;
+            next.questionVisible = true;
+            next.soundEvent = { id: 'wrong-' + Date.now(), type: 'wrong', team: null };
+            playWrongSound();
+            broadcastAuthoritativeState(next);
+          }
+        }
+      }, 60);
+    }
+
+    function updateLiveTimerBar() {
+      const digitsEl = document.getElementById('timerDigits');
+      const barEl = document.getElementById('timerBarFill');
+      const phaseEl = document.getElementById('timerPhaseLabel');
+      if (!digitsEl || !barEl || !phaseEl) return;
+
+      if (!gameState || !gameState.timerEndsAt) {
+        const hasRem = typeof gameState?.timerRemainingMs === 'number';
+        const secLabel = hasRem ? `${(gameState.timerRemainingMs / 1000).toFixed(1)}s` : '5.0s';
+        digitsEl.textContent = secLabel;
+        barEl.style.width = hasRem ? `${Math.max(0, Math.min(100, (gameState.timerRemainingMs / ((gameState.timerDurationSec || 5) * 1000)) * 100))}%` : '100%';
+        barEl.className = 'h-full bg-gradient-to-l from-amber-400 to-emerald-400 transition-all duration-75 rounded-full';
+
+        if (gameState?.attemptStage === 'first_failed') {
+          phaseEl.textContent = '⏱️ انتهى وقت المحاولة الأولى — متاح السحب (10ث)!';
+        } else if (gameState?.phase === 'selecting') {
+          phaseEl.textContent = '🎯 بانتظار اختيار الحرف التالي';
+        } else if (gameState?.attemptStage === 'buzzer_open' || gameState?.attemptStage === 'open') {
+          phaseEl.textContent = '🔔 عدّاد الجرس متوقف — اضغط الجرس لبدء 5 ثوانٍ';
+        } else {
+          phaseEl.textContent = '⏱️ المؤقت جاهز';
+        }
+        return;
+      }
+
+      const remainingMs = Math.max(0, gameState.timerEndsAt - Date.now());
+      const totalMs = (gameState.timerDurationSec || 5) * 1000;
+      const pct = Math.max(0, Math.min(100, (remainingMs / totalMs) * 100));
+
+      digitsEl.textContent = `${(remainingMs / 1000).toFixed(1)}s`;
+      barEl.style.width = `${pct}%`;
+
+      const activeTeamName = gameState.players[gameState.buzzedBy]?.name || 'اللاعب';
+      if (remainingMs > 0) {
+        if (gameState.attemptStage === 'buzzer_open' || gameState.attemptStage === 'open') {
+          phaseEl.textContent = `🔔 وقت الجرس جارٍ — أسرع من يضغط الجرس! (5 ثوانٍ)`;
+        } else {
+          phaseEl.textContent = gameState.attemptStage === 'stolen'
+            ? `⚡ سحب السؤال — دور ${activeTeamName} (10 ثوانٍ)`
+            : `🎙️ دور ${activeTeamName} للإجابة (5 ثوانٍ)`;
+        }
+        barEl.className = pct > 35
+          ? 'h-full bg-gradient-to-l from-amber-400 to-emerald-400 transition-all duration-75 rounded-full'
+          : 'h-full bg-gradient-to-l from-rose-500 to-red-600 transition-all duration-75 rounded-full';
+      } else {
+        phaseEl.textContent = gameState.buzzedBy
+          ? `⌛ انتهى وقت ${activeTeamName}!`
+          : `⌛ انتهى وقت الجرس!`;
+        barEl.className = 'h-full bg-rose-600 transition-all duration-75 rounded-full';
+      }
+    }
+
+    function renderAllUI() {
+      if (!gameState) return;
+
+      if (gameState.phase !== 'won' && Array.isArray(gameState.cells)) {
+        const winResult = checkWinner(gameState.cells);
+        if (winResult) {
+          winResult.path.forEach(idx => { gameState.cells[idx].winning = true; });
+          gameState.phase = 'won';
+          gameState.winnerTeam = winResult.winner;
+          gameState.timerEndsAt = null;
+          gameState.countdownEndsAt = null;
+          playWinFanfare();
+        }
+      }
+
+      const boardStageEl = document.getElementById('boardStageView');
+      const countdownStageEl = document.getElementById('countdownStageView');
+      const questionStageEl = document.getElementById('questionStageView');
+
+      if (gameState.phase === 'countdown') {
+        boardStageEl.classList.add('hidden');
+        questionStageEl.classList.add('hidden');
+        countdownStageEl.classList.remove('hidden');
+
+        const cdCell = gameState.cells[gameState.activeCellIndex] || gameState.cells[12];
+        if (cdCell) {
+          document.getElementById('countdownLetterBox').textContent = cdCell.letter;
+          document.getElementById('countdownLetterName').textContent = `حرف ${LETTER_NAMES[cdCell.letter] || cdCell.letter} (${cdCell.letter})`;
+        }
+      } else if (gameState.phase === 'answering') {
+        boardStageEl.classList.add('hidden');
+        countdownStageEl.classList.add('hidden');
+        questionStageEl.classList.remove('hidden');
+      } else {
+        countdownStageEl.classList.add('hidden');
+        questionStageEl.classList.add('hidden');
+        boardStageEl.classList.remove('hidden');
+      }
+
+      const redP = gameState.players.red;
+      const blueP = gameState.players.blue;
+
+      document.getElementById('redPlayerDisplayName').textContent = redP.name;
+      document.getElementById('bluePlayerDisplayName').textContent = blueP.name;
+      document.getElementById('redCorrectCount').textContent = redP.correct || 0;
+      document.getElementById('blueCorrectCount').textContent = blueP.correct || 0;
+
+      const qStageRedName = document.getElementById('qStageRedName');
+      const qStageBlueName = document.getElementById('qStageBlueName');
+      const qStageRedScore = document.getElementById('qStageRedScore');
+      const qStageBlueScore = document.getElementById('qStageBlueScore');
+
+      const redCount = gameState.cells.filter(c => c.owner === 'red').length;
+      const blueCount = gameState.cells.filter(c => c.owner === 'blue').length;
+      document.getElementById('redCellScore').textContent = `${redCount} خلية`;
+      document.getElementById('blueCellScore').textContent = `${blueCount} خلية`;
+
+      if (qStageRedName) qStageRedName.textContent = redP.name;
+      if (qStageBlueName) qStageBlueName.textContent = blueP.name;
+      if (qStageRedScore) qStageRedScore.textContent = `${redCount} خلية`;
+      if (qStageBlueScore) qStageBlueScore.textContent = `${blueCount} خلية`;
+
+      document.getElementById('redYouTag').classList.toggle('hidden', sessionMode === 'local' || myRole !== 'red');
+      document.getElementById('blueYouTag').classList.toggle('hidden', sessionMode === 'local' || myRole !== 'blue');
+
+      const waitingBanner = document.getElementById('waitingOpponentBanner');
+      const connBadge = document.getElementById('connectionModeBadge');
+      if (sessionMode === 'online') {
+        if (!redP.connected || !blueP.connected) {
+          waitingBanner.classList.remove('hidden');
+          connBadge.textContent = 'بانتظار الخصم 🟡';
+          connBadge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40';
+        } else {
+          waitingBanner.classList.add('hidden');
+          connBadge.textContent = 'متصل أونلاين 🟢';
+          connBadge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+        }
+      } else {
+        waitingBanner.classList.add('hidden');
+      }
+
+      const statusEl = document.getElementById('turnStatusBanner');
+      const startBtn = document.getElementById('btnStartRound');
+      const startBtnLabel = document.getElementById('btnStartRoundLabel');
+
+      if (gameState.phase === 'won') {
+        const winName = gameState.players[gameState.winnerTeam]?.name || 'الفائز';
+        statusEl.textContent = `🏆 انتهت المباراة بفوز (${winName}) بتكوين خط متصل!`;
+        if (startBtn) startBtn.classList.add('hidden');
+      } else if (gameState.phase === 'ready_to_start') {
+        const centerLetter = gameState.cells[12]?.letter || '؟';
+        statusEl.textContent = `جاهزون؟ اضغط على «ابدأ التحدي» لبدء العد التنازلي (3ث) على حرف الوسط (${centerLetter})!`;
+        if (startBtn) {
+          startBtn.classList.remove('hidden');
+          if (startBtnLabel) startBtnLabel.textContent = 'ابدأ التحدي';
+        }
+      } else if (gameState.phase === 'selecting') {
+        const selName = gameState.players[gameState.turnSelector]?.name || 'الفائز';
+        const isMyTurnToPick = sessionMode === 'local' || gameState.turnSelector === myRole;
+        statusEl.textContent = isMyTurnToPick
+          ? `🎯 دورك الآن يا ${selName}! اضغط على أي حرف متبقٍ من الشبكة للبدء.`
+          : `⏳ بانتظار اختيار (${selName}) للحرف التالي من اللوحة...`;
+        if (startBtn) startBtn.classList.add('hidden');
+      } else {
+        if (startBtn) startBtn.classList.add('hidden');
+        const activeCell = gameState.cells[gameState.activeCellIndex];
+        const ltr = activeCell ? activeCell.letter : '؟';
+        if (gameState.attemptStage === 'open' || gameState.attemptStage === 'buzzer_open') {
+          statusEl.textContent = `🔔 الحرف النشط (${ltr}) — السؤال مخفي حتى ضغط الجرس أو إظهاره! اضغط الجرس لبدء 5 ثوانٍ.`;
+        } else if (gameState.attemptStage === 'first_buzz') {
+          const buzzName = gameState.players[gameState.buzzedBy]?.name || 'اللاعب';
+          statusEl.textContent = `🎙️ (${buzzName}) ضغط الجرس أولًا! لديه 5 ثوانٍ للإجابة.`;
+        } else if (gameState.attemptStage === 'first_failed') {
+          const otherTeam = gameState.buzzedBy === 'red' ? 'blue' : 'red';
+          const otherName = gameState.players[otherTeam]?.name || 'الخصم';
+          statusEl.textContent = `⚡ فرصة سحب السؤال متاحة الآن لـ (${otherName}) لمدة 10 ثوانٍ!`;
+        } else if (gameState.attemptStage === 'stolen') {
+          const stealName = gameState.players[gameState.buzzedBy]?.name || 'اللاعب';
+          statusEl.textContent = `⚡ (${stealName}) سحب السؤال! لديه 10 ثوانٍ للإجابة.`;
+        }
+      }
+
+      const winnerBanner = document.getElementById('winnerBanner');
+      const winnerModal = document.getElementById('winnerModal');
+      if (gameState.phase === 'won' && gameState.winnerTeam) {
+        winnerBanner.classList.remove('hidden');
+        const winName = gameState.players[gameState.winnerTeam]?.name || 'الفائز';
+        const directionLabel = gameState.winnerTeam === 'red' ? 'من الأعلى إلى الأسفل' : 'من اليمين إلى اليسار';
+        document.getElementById('winnerTitle').textContent = `🏆 مبروك الفوز يا ${winName}!`;
+        document.getElementById('winnerSubtitle').textContent = `نجح ${winName} في توصيل خط متصل ${directionLabel} عبر لوحة حروف تمّام.`;
+
+        const winKey = `${gameState.roomCode}-${gameState.winnerTeam}-${gameState.updatedAt}`;
+        if (lastCelebratedWinKey !== winKey && winnerModal) {
+          lastCelebratedWinKey = winKey;
+          document.getElementById('winnerModalTitle').textContent = `🏆 مبروك الفوز يا ${winName}!`;
+          document.getElementById('winnerModalSubtitle').textContent = `تمكّن ${winName} من توصيل خط متصل ${directionLabel} وحسم المباراة!`;
+          winnerModal.classList.remove('hidden');
+          winnerModal.classList.add('flex');
+        }
+      } else {
+        winnerBanner.classList.add('hidden');
+        closeWinnerModal();
+      }
+
+      const activeCell = gameState.activeCellIndex !== null ? gameState.cells[gameState.activeCellIndex] : null;
+      const q = gameState.currentQuestion;
+      const diffBadge = document.getElementById('activeDifficultyBadge');
+      const headerQBtn = document.getElementById('btnToggleQuestionVisibility');
+      const inlineQBtn = document.getElementById('btnShowQuestionInline');
+      const visIcon = document.getElementById('questionVisIcon');
+      const visLabel = document.getElementById('questionVisLabel');
+
+      const currentQId = `${gameState.activeCellIndex}-${q?.id || ''}`;
+      if (currentQId !== lastQuestionIdSeen) {
+        lastQuestionIdSeen = currentQId;
+        questionTextRevealed = false;
+      }
+
+      const isQuestionShown = Boolean(gameState.questionVisible) ||
+        questionTextRevealed ||
+        Boolean(gameState.buzzedBy) ||
+        Boolean(gameState.answerRevealed);
+
+      if (headerQBtn) {
+        const showHeaderBtn = gameState.phase === 'answering' && Boolean(q);
+        headerQBtn.classList.toggle('hidden', !showHeaderBtn);
+        headerQBtn.classList.toggle('flex', showHeaderBtn);
+        if (visIcon) visIcon.textContent = isQuestionShown ? '🙈' : '👁️';
+        if (visLabel) visLabel.textContent = isQuestionShown ? 'إخفاء السؤال' : 'إظهار السؤال';
+      }
+
+      if (activeCell && q && gameState.phase === 'answering') {
+        document.getElementById('activeLetterBox').textContent = activeCell.letter;
+        document.getElementById('activeLetterName').textContent = `${LETTER_NAMES[activeCell.letter] || activeCell.letter} (${activeCell.letter})`;
+        document.getElementById('activeCategoryBadge').textContent = q.category;
+
+        if (isQuestionShown) {
+          document.getElementById('liveQuestionText').textContent = q.question;
+          if (inlineQBtn) inlineQBtn.classList.add('hidden');
+        } else {
+          document.getElementById('liveQuestionText').textContent = `🔒 السؤال مخفي الآن — اضغط الجرس لبدء المؤقت أو أظهر السؤال`;
+          if (inlineQBtn) {
+            inlineQBtn.classList.remove('hidden');
+            inlineQBtn.textContent = '👁️ إظهار السؤال الآن';
+          }
+        }
+
+        if (diffBadge) {
+          const diff = q.difficulty || 'متوسط';
+          diffBadge.textContent = `مستوى: ${diff}`;
+          if (diff === 'صعب') {
+            diffBadge.className = 'block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40';
+          } else if (diff === 'سهل') {
+            diffBadge.className = 'block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+          } else {
+            diffBadge.className = 'block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40';
+          }
+        }
+      } else if (gameState.phase === 'selecting') {
+        if (inlineQBtn) inlineQBtn.classList.add('hidden');
+        document.getElementById('activeLetterBox').textContent = '🎯';
+        document.getElementById('activeLetterName').textContent = 'اختيار الحرف التالي';
+        document.getElementById('activeCategoryBadge').textContent = 'دور الاختيار';
+        if (diffBadge) {
+          diffBadge.textContent = '35% سهل • 50% متوسط • 15% صعب';
+          diffBadge.className = 'block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+        }
+        const selName = gameState.players[gameState.turnSelector]?.name || 'الفائز';
+        document.getElementById('liveQuestionText').textContent = `بانتظار اختيار (${selName}) لخلية جديدة من اللوحة...`;
+      }
+
+      const buzzerArea = document.getElementById('buzzerControlsArea');
+      const myBigBtn = document.getElementById('myBigBuzzerBtn');
+      const dualBuzzers = document.getElementById('localDualBuzzers');
+
+      if (gameState.phase === 'answering' && (gameState.attemptStage === 'open' || gameState.attemptStage === 'buzzer_open')) {
+        buzzerArea.classList.remove('hidden');
+        if (sessionMode === 'local') {
+          myBigBtn.classList.add('hidden');
+          dualBuzzers.classList.remove('hidden');
+          dualBuzzers.classList.add('grid');
+        } else {
+          myBigBtn.classList.remove('hidden');
+          dualBuzzers.classList.add('hidden');
+          dualBuzzers.classList.remove('grid');
+        }
+      } else {
+        buzzerArea.classList.add('hidden');
+      }
+
+      const judgingArea = document.getElementById('judgingButtonsArea');
+      if (gameState.phase === 'answering' && (gameState.attemptStage === 'first_buzz' || gameState.attemptStage === 'stolen')) {
+        judgingArea.classList.remove('hidden');
+        judgingArea.classList.add('grid');
+      } else {
+        judgingArea.classList.add('hidden');
+        judgingArea.classList.remove('grid');
+      }
+
+      const stealArea = document.getElementById('stealButtonArea');
+      const stealBtn = document.getElementById('btnStealQuestion');
+      if (gameState.phase === 'answering' && gameState.attemptStage === 'first_failed') {
+        const stealingTeam = gameState.buzzedBy === 'red' ? 'blue' : 'red';
+        const canISteal = sessionMode === 'local' || myRole === stealingTeam;
+        stealArea.classList.remove('hidden');
+        stealBtn.disabled = !canISteal;
+        stealBtn.classList.toggle('opacity-50', !canISteal);
+      } else {
+        stealArea.classList.add('hidden');
+      }
+
+      const revealedBox = document.getElementById('revealedAnswerBox');
+      if (gameState.answerRevealed && q) {
+        revealedBox.classList.remove('hidden');
+        revealedBox.textContent = `✓ ${q.answer}`;
+      } else {
+        revealedBox.classList.add('hidden');
+      }
+
+      updateLiveTimerBar();
+      renderHexBoard();
+    }
+
+    function computeHexSizes() {
+      const w = window.innerWidth;
+      if (w < 460) return { w: 54, h: 62, overlap: -14, stagger: 27, gap: 1.5 };
+      if (w < 768) return { w: 66, h: 76, overlap: -17, stagger: 33, gap: 2 };
+      return { w: 76, h: 88, overlap: -19, stagger: 38, gap: 2.5 };
+    }
+
+    function renderHexBoard() {
+      const boardEl = document.getElementById('honeycombBoard');
+      if (!boardEl || !gameState) return;
+
+      const sz = computeHexSizes();
+      boardEl.style.setProperty('--hex-w', `${sz.w}px`);
+      boardEl.style.setProperty('--hex-h', `${sz.h}px`);
+      boardEl.style.setProperty('--row-overlap', `${sz.overlap}px`);
+      boardEl.style.setProperty('--stagger-x', `${sz.stagger}px`);
+      boardEl.style.setProperty('--hex-gap', `${sz.gap}px`);
+
+      boardEl.innerHTML = '';
+
+      const canSelectNow = (gameState.phase === 'selecting' && (sessionMode === 'local' || gameState.turnSelector === myRole)) ||
+        gameState.phase === 'ready_to_start';
+
+      for (let r = 0; r < BOARD_SIZE; r++) {
+        const rowEl = document.createElement('div');
+        rowEl.className = `hex-row ${r % 2 === 1 ? 'staggered' : ''}`;
+
+        for (let c = 0; c < BOARD_SIZE; c++) {
+          const idx = r * BOARD_SIZE + c;
+          const cell = gameState.cells[idx];
+          const isActive = (gameState.phase === 'answering' || gameState.phase === 'countdown' || gameState.phase === 'ready_to_start') && gameState.activeCellIndex === idx;
+          const isClickable = canSelectNow && cell.owner === 'neutral';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `hex-wrap hex-${cell.owner} ${isActive ? 'hex-active' : ''} ${cell.winning ? 'hex-winning' : ''} ${!isClickable ? 'hex-disabled' : ''}`;
+          btn.onclick = () => handleHexCellClick(idx);
+
+          const border = document.createElement('div');
+          border.className = 'hex-border';
+
+          const inner = document.createElement('div');
+          inner.className = 'hex-inner';
+
+          const span = document.createElement('span');
+          span.className = 'text-xl sm:text-2xl font-black leading-none';
+          span.textContent = cell.letter;
+
+          inner.appendChild(span);
+          border.appendChild(inner);
+          btn.appendChild(border);
+          rowEl.appendChild(btn);
+        }
+
+        boardEl.appendChild(rowEl);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 8. إدارة نافذة بنك الأسئلة (مع التصفية والصفحات والإضافة والتصدير/الاستيراد)
+     * =========================================================================
+     */
+    let currentBankPage = 1;
+    const BANK_PAGE_SIZE = 25;
+
+    function initBankUI() {
+      const badgeEl = document.getElementById('bankCountBadge');
+      if (badgeEl) badgeEl.textContent = questionsBank.length;
+
+      const addSel = document.getElementById('newQLetter');
+      const filterSel = document.getElementById('bankFilterLetter');
+      if (addSel) addSel.innerHTML = '';
+      if (filterSel) filterSel.innerHTML = '<option value="ALL">جميع الحروف (28 حرفًا)</option>';
+
+      ALL_28_LETTERS.forEach(l => {
+        const countForLetter = questionsBank.filter(q => normalizeArabicChar(q.letter) === normalizeArabicChar(l)).length;
+        if (addSel) {
+          const o1 = document.createElement('option');
+          o1.value = l;
+          o1.textContent = `${LETTER_NAMES[l] || l} (${l})`;
+          addSel.appendChild(o1);
+        }
+        if (filterSel) {
+          const o2 = document.createElement('option');
+          o2.value = l;
+          o2.textContent = `حرف ${l} (${countForLetter})`;
+          filterSel.appendChild(o2);
+        }
+      });
+    }
+
+    window.resetBankPageAndRender = function () {
+      currentBankPage = 1;
+      renderBankList();
+    };
+
+    window.changeBankPage = function (delta) {
+      currentBankPage = Math.max(1, currentBankPage + delta);
+      renderBankList();
+    };
+
+    window.validateCustomQuestionInput = function () {
+      const ltr = document.getElementById('newQLetter').value;
+      const ans = document.getElementById('newQAnswer').value.trim();
+      const badge = document.getElementById('customValidationBadge');
+      if (!ans) {
+        badge.textContent = 'أدخل الإجابة للتحقق';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300';
+        return false;
+      }
+      if (doesAnswerMatchLetter(ans, ltr)) {
+        badge.textContent = `✓ الإجابة تبدأ بحرف (${ltr})`;
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+        return true;
+      } else {
+        badge.textContent = `⚠️ الإجابة لا تبدأ بحرف (${ltr})`;
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40';
+        return false;
+      }
+    };
+
+    window.handleAddCustomQuestion = function (e) {
+      e.preventDefault();
+      const letter = document.getElementById('newQLetter').value;
+      const category = document.getElementById('newQCategory').value;
+      const difficulty = document.getElementById('newQDifficulty')?.value || 'متوسط';
+      const answer = document.getElementById('newQAnswer').value.trim();
+      const question = document.getElementById('newQText').value.trim();
+
+      if (!doesAnswerMatchLetter(answer, letter)) {
+        showToast(`يجب أن تبدأ الإجابة بحرف (${letter}) حرفيًا!`, 'error');
+        return;
+      }
+
+      questionsBank.unshift({
+        id: 'custom-' + Date.now(),
+        letter,
+        category,
+        difficulty,
+        question,
+        answer
+      });
+      initBankUI();
+      document.getElementById('newQAnswer').value = '';
+      document.getElementById('newQText').value = '';
+      validateCustomQuestionInput();
+      resetBankPageAndRender();
+      showToast('تمت إضافة السؤال بنجاح!', 'success');
+    };
+
+    window.exportQuestionsJSON = function () {
+      const dataStr = JSON.stringify(questionsBank, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `huroof-tammam-bank-${questionsBank.length}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`تم تصدير ${questionsBank.length} سؤال بصيغة JSON!`, 'success');
+    };
+
+    window.importQuestionsJSON = function (event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) throw new Error('تنسيق غير صالح');
+          let added = 0;
+          parsed.forEach((item) => {
+            if (item && item.letter && item.question && item.answer && doesAnswerMatchLetter(item.answer, item.letter)) {
+              questionsBank.unshift({
+                id: 'imp-' + Date.now() + '-' + added,
+                letter: item.letter,
+                category: item.category || 'ثقافة عامة',
+                difficulty: ['سهل', 'متوسط', 'صعب'].includes(item.difficulty) ? item.difficulty : 'متوسط',
+                question: item.question.trim(),
+                answer: item.answer.trim()
+              });
+              added++;
+            }
+          });
+          initBankUI();
+          resetBankPageAndRender();
+          showToast(`تم استيراد ${added} سؤال متطابق بنجاح!`, 'success');
+        } catch (_) {
+          showToast('فشل قراءة ملف JSON، تأكد من صحة الملف.', 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    };
+
+    window.openBankModal = function () {
+      currentBankPage = 1;
+      renderBankList();
+      const modal = document.getElementById('bankModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeBankModal = function () {
+      const modal = document.getElementById('bankModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.renderBankList = function () {
+      const search = (document.getElementById('bankSearchInput').value || '').trim().toLowerCase();
+      const ltr = document.getElementById('bankFilterLetter').value;
+      const cat = document.getElementById('bankFilterCategory')?.value || 'ALL';
+      const diffFilter = document.getElementById('bankFilterDifficulty')?.value || 'ALL';
+      const listEl = document.getElementById('bankQuestionsList');
+
+      const filtered = questionsBank.filter(q => {
+        const okLtr = ltr === 'ALL' || normalizeArabicChar(q.letter) === normalizeArabicChar(ltr);
+        const okCat = cat === 'ALL' || q.category === cat;
+        const okDiff = diffFilter === 'ALL' || (q.difficulty || 'متوسط') === diffFilter;
+        const okTxt = !search || q.question.toLowerCase().includes(search) || q.answer.toLowerCase().includes(search);
+        return okLtr && okCat && okDiff && okTxt;
+      });
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / BANK_PAGE_SIZE));
+      if (currentBankPage > totalPages) currentBankPage = totalPages;
+
+      const startIdx = (currentBankPage - 1) * BANK_PAGE_SIZE;
+      const pageItems = filtered.slice(startIdx, startIdx + BANK_PAGE_SIZE);
+
+      const statsEl = document.getElementById('bankFilteredStats');
+      if (statsEl) {
+        statsEl.textContent = `عدد الأسئلة المطابقة: ${filtered.length} من أصل ${questionsBank.length}`;
+      }
+
+      const pageInd = document.getElementById('bankPageIndicator');
+      if (pageInd) {
+        pageInd.textContent = `صفحة ${currentBankPage} من ${totalPages}`;
+      }
+      const prevBtn = document.getElementById('btnPrevBankPage');
+      const nextBtn = document.getElementById('btnNextBankPage');
+      if (prevBtn) prevBtn.disabled = currentBankPage <= 1;
+      if (nextBtn) nextBtn.disabled = currentBankPage >= totalPages;
+
+      listEl.innerHTML = pageItems.map(q => {
+        const d = q.difficulty || 'متوسط';
+        const dClass = d === 'صعب'
+          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+          : d === 'سهل'
+            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+            : 'bg-amber-500/20 text-amber-300 border border-amber-400/30';
+        return `
+          <div class="rounded-2xl bg-stage-800/80 border border-slate-700/70 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="w-7 h-7 rounded-lg bg-amber-400 text-slate-950 font-black text-sm flex items-center justify-center">${q.letter}</span>
+                <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300">${q.category}</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${dClass}">${d}</span>
+                <span class="text-xs text-emerald-300 font-extrabold">الإجابة: ${q.answer}</span>
+              </div>
+              <p class="text-xs sm:text-sm font-semibold text-white">${q.question}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    /**
+     * =========================================================================
+     * 9. اختصار زر المسافة (Space) للجرس وقراءة كود الغرفة من الرابط
+     * =========================================================================
+     */
+    window.addEventListener('keydown', (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+      if (e.code === 'Space' && sessionMode !== 'lobby') {
+        e.preventDefault();
+        handlePressMyBuzzer();
+      } else if (e.key === 'Escape') {
+        closeBankModal();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (gameState) renderHexBoard();
+    });
+
+    initBankUI();
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initBankUI();
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const roomParam = params.get('room');
+        if (roomParam) {
+          document.getElementById('joinRoomCodeInput').value = roomParam.toUpperCase();
+        }
+      } catch (_) {}
+    });
+  </script>
+</body>
+</html>
